@@ -27,7 +27,8 @@ ACCIONES = {"ver_proyectos": "lectura", "registrar_proyecto": "dueno", "simular_
             "actualizar_real": "dueno", "instalar_real": "dueno",  # cambian el proyecto (fase 3)
             "tarea_pruebas": "dueno", "tarea_auditor": "dueno", "tarea_cerrar": "dueno", "parar_tarea": "dueno",  # tareas del método (fase 3)
             "github_estado": "dueno", "github_repos": "dueno",  # spec 097, fase 2: login local con GitHub, solo lectura; es la sesión del dueño, nadie más la usa
-            "github_iniciar": "dueno", "github_sondear": "dueno", "github_salir": "dueno"}
+            "github_iniciar": "dueno", "github_sondear": "dueno", "github_salir": "dueno",
+            "github_simular_clonado": "dueno", "github_clonar": "dueno", "github_parar_clonado": "dueno"}  # spec 097, fase 3: clonado
 GITHUB = {"github_estado": "estado", "github_repos": "repositorios", "github_iniciar": "iniciar", "github_sondear": "sondear",
           "github_salir": "salir"}  # acción -> función de github_login.py; nada de lo que llega de fuera elige otra cosa
 REALES = {"actualizar_real": "simular_actualizar", "instalar_real": "simular_instalar"}  # cada acción real exige su simulación hecha antes
@@ -589,10 +590,20 @@ def parar_tarea(raiz, usuario, job_id):
     return 200, {"ok": True}
 
 
-def _github(raiz, usuario, accion):
+CLONADO = {"github_simular_clonado": "simular", "github_clonar": "clonar", "github_parar_clonado": "parar"}  # acción -> función de clonar_repos.py
+
+
+def _github(raiz, usuario, accion, datos=None):
     import github_login as gh  # perezoso: solo se carga si se usa
     try:
-        res = getattr(gh, GITHUB[accion])()
+        if accion in CLONADO:
+            import clonar_repos as cl
+            res = getattr(cl, CLONADO[accion])(datos if isinstance(datos, dict) else {})
+        else:
+            res = getattr(gh, GITHUB[accion])()
+            if accion == "github_repos":
+                import clonar_repos as cl
+                res["carpeta"] = cl.carpeta_sugerida()
     except gh.ErrorGitHub as e:
         anotar(raiz, usuario, accion, "", "error: " + e.clave)
         return e.codigo, {"error": e.texto()}
@@ -604,6 +615,12 @@ def _github(raiz, usuario, accion):
     return 200, res
 
 
+def estado_clonado(ident):
+    """Solo mirar: cómo va un clonado en marcha. Sin token ni rutas ajenas."""
+    import clonar_repos as cl
+    return cl.estado(ident)
+
+
 def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
     """Única puerta de entrada. Devuelve (código HTTP, dict). Comprueba la acción y el permiso, y anota lo que no es solo mirar."""
     datos = datos if isinstance(datos, dict) else {}
@@ -612,8 +629,8 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
     if not permitido(usuario, accion):
         anotar(raiz, usuario, accion, ruta, "denegado")
         return 403, {"error": tp("web_err_permiso")}
-    if accion in GITHUB:  # no depende de ningún proyecto; el token nunca se anota ni se devuelve
-        return _github(raiz, usuario, accion)
+    if accion in GITHUB or accion in CLONADO:  # no depende de ningún proyecto; el token nunca se anota ni se devuelve
+        return _github(raiz, usuario, accion, datos)
     if not es_repo_arnes(raiz):
         return 409, {"error": tp("web_err_no_repo")}
     try:

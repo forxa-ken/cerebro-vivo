@@ -226,7 +226,25 @@ async function github(){marca('github');limpia($('lado'));pre(T.web_cargando);le
  if(!d.repos.length)s.appendChild(el('p',T.web_gh_sin_repos));if(d.cortado)s.appendChild(el('p',T.web_gh_cortado));s.appendChild(lista);
  if(d.instalaciones.some(i=>i.seleccion!=='all')||!d.repos.length){s.appendChild(el('p',T.web_gh_solo_algunos));
   const a=el('a',d.instalar);if(d.instalar.indexOf('https://github.com/')===0)a.href=d.instalar;a.target='_blank';a.rel='noopener noreferrer';s.appendChild(a)}
+ const cl=el('div'),fc=el('input'),sal=el('div');fc.value=d.carpeta||'';fc.style.width='70%%';cl.appendChild(el('p',T.web_gh_clon_carpeta));cl.appendChild(fc);
+ const sel=()=>fila.filter(f=>f.k.checked&&(!(f.r.fork||f.r.archivado)||ocultos)).map(f=>f.r.nombre);
+ cl.appendChild(el('button',T.web_gh_clon_simular,()=>ghSimular(sel,fc,sal)));cl.appendChild(sal);s.appendChild(cl);
  sumar()}
+async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal.textContent=T.web_gh_err_clon_vacio;return}
+ let d;try{d=await post('github_simular_clonado',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
+ sal.appendChild(el('p',T.web_gh_clon_resumen.replace('NN',d.nuevos).replace('SS',tam(d.kb)).replace('LL',tam(Math.round(d.libre/1024)))+' '+d.carpeta));
+ d.repos.forEach(r=>sal.appendChild(el('div',r.nombre+' → '+r.local+' · '+T['web_gh_clon_e_'+r.estado]+(r.superficial?' · '+T.web_gh_clon_superficial:''))));
+ if(!d.cabe){sal.appendChild(el('p',T.web_gh_clon_sin_espacio));return}
+ if(!d.nuevos)return;sal.appendChild(el('p',T.web_gh_clon_no_viaja));
+ sal.appendChild(el('button',T.web_gh_clon_confirmar,async()=>{if(!confirm(T.web_gh_clon_confirma+'\\n'+d.carpeta))return;
+  let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
+  ghSeguir(sal,j.id)}))}
+async function ghSeguir(sal,id){limpia(sal);const p=el('div'),b=el('button',T.web_gh_clon_parar,async()=>{try{await post('github_parar_clonado',{id:id})}catch(x){}});sal.appendChild(b);sal.appendChild(p);
+ for(;;){let e;try{e=await (await api('/api/github/clonado?id='+encodeURIComponent(id))).json()}catch(x){p.textContent=x.message;return}
+  limpia(p);e.repos.forEach(r=>{const t=r.nota&&r.nota.indexOf('web_')===0?T[r.nota]:r.nota;
+   p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')))});
+  if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+T.web_gh_clon_fin.replace('AA',e.clonados).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados)p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return}
+  await new Promise(r=>setTimeout(r,2000));if(!document.body.contains(p))return}}
 async function ghEntrar(c,s){let d;try{d=await post('github_iniciar',{})}catch(x){s.textContent=x.message;return}
  limpia(s);const g=el('div',d.codigo);g.style.cssText='font:700 32px ui-monospace,Consolas,monospace;letter-spacing:4px;margin:8px 0';
  s.appendChild(el('div',T.web_gh_codigo));s.appendChild(g);s.appendChild(el('div',T.web_gh_abre));
@@ -312,6 +330,9 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if p in ("/api/github/estado", "/api/github/repos"):  # spec 097, fase 2: solo mirar; el token de GitHub nunca sale del servidor
                 codigo, res = _capa.ejecutar(raiz, _capa.USUARIO_LOCAL, "github_" + p.rsplit("/", 1)[1])
                 return self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+            if p == "/api/github/clonado":  # spec 097, fase 3: cómo va el clonado (solo mirar)
+                e = _capa.estado_clonado(arg("id"))
+                return self._responder(404, "404") if e is None else self._responder(200, json.dumps(e, ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/token":  # un token de un solo uso por acción que cambia algo (spec 090, 12.2)
                 a = arg("a")
                 if a not in _capa.ACCIONES or a in ("ver_proyectos", "github_estado", "github_repos"):  # las de solo mirar no piden token

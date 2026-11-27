@@ -3,8 +3,8 @@
   ".brain/biblioteca/CARTA_EJECUTORA.en.md": "9650e329039ae60833949f2e06ef6371d567c198be5124126a4847027444faba",
   ".brain/biblioteca/CARTA_EJECUTORA.md": "b05e3b9b4a25c10cfeb5301b33afcf4fd848bfccb831cc2b83b18ca81bc44145",
   ".brain/biblioteca/CARTA_META_ARNES.md": "eeecae8e60fe0d8811659e78b083f84cccb0f6af1cada977d68356ee9da59320",
-  ".brain/biblioteca/CEREBRO_VIVO.en.md": "d08e7e639bc503221f74e09c655afd65318717753bedefce16e8dfdcf745264c",
-  ".brain/biblioteca/CEREBRO_VIVO.md": "891df7538722187bddb61b6d9942c3ff6f742a6ee651b6fe7b22164d25381e61",
+  ".brain/biblioteca/CEREBRO_VIVO.en.md": "c4754e8cc13d30693bbe82c7a6f3697fddb815852ed2190f42fa211c3a043e80",
+  ".brain/biblioteca/CEREBRO_VIVO.md": "22fe7e834d106286ab6eec4765646d9d4ae671ca934e29b8e2ecf030aa3e00c7",
   ".brain/biblioteca/IAS_COLABORATIVAS.en.md": "b72323ce665238d67622130bd54ed7c5ebde3871d8d73c47a30ff6f7f5d6d54a",
   ".brain/biblioteca/IAS_COLABORATIVAS.md": "af323712ee73b8e181348f9b28be4817e096cc30f4ade55f58283b8f36f8cb66",
   ".brain/biblioteca/PLANTILLAS_FABRICA.en.md": "856fa444337f0ba33fa92c4d0fcf86311dddb918038c2fea81d77215f150062f",
@@ -24,7 +24,7 @@
   ".brain/biblioteca/kit-arranque/README.en.md": "1d1aeeb8fcb9be2ac86ca596384a9876e5356d5ee5eb2747c2f5e03c37839d53",
   ".brain/biblioteca/kit-arranque/README.md": "79bfbdfab626c8688c94a5abd3557a271e6a4845fd6d870b35398003e495f232",
   ".brain/biblioteca/kit-arranque/ajustes_neutros.json": "eba75ea40356810232e2d84f3a6b142816cc2524eedad7c71bcacbd0d08fe6aa",
-  ".brain/biblioteca/kit-arranque/instalar.py": "674f25789758a825979cc4d736a766bbf3b02e0e47ffdcd0e23e15f2ae2ae048",
+  ".brain/biblioteca/kit-arranque/instalar.py": "0139ade8f99c04de9156f115f935fd1a2ba0b77096dcc4510b6b860852be5dd8",
   ".brain/biblioteca/kit-arranque/instalar_gui.py": "7d9cb4b4c26d93afc996138b4d6c93bc29f33228dc7f6e1761859087cf49cce0",
   ".brain/biblioteca/kit-arranque/plantillas/constitution.en.md": "ae08b139c70261b465643e0fcb087572fa924feb9d48b2e6ca69538f0a347b6c",
   ".brain/biblioteca/kit-arranque/plantillas/constitution.md": "f07c33e32ea6057ae4ac707e6d47c55560f4d8278f524d822509d34214f62fd3",
@@ -59,6 +59,7 @@
   ".brain/guardianes/buscar.py": "51b5d23a1598161133020a85a2e6383b07f556f2b3e8ddfc01f29400f93fcf82",
   ".brain/guardianes/cerrar.py": "5e2b32ebea7a7a4867bcc5d0bf77bb8a77e0c199ea35bdc99abd794fe83a0c7d",
   ".brain/guardianes/cierre.py": "ccd8babd1af6f4ee7d66392feccd9dc856774de0b56270f23fc11e5d22bad339",
+  ".brain/guardianes/clonar_repos.py": "d7f64d267fe1da550867f513155da3f84d3ef1a40e1ad45567be13fda0ffb59e",
   ".brain/guardianes/colabora.py": "7cdd425cfe250de135ae44ecb6899a4b451526be61a0496c597f320d93811bd5",
   ".brain/guardianes/diagramas.py": "787ac96805c29a15cca22b4a18043b5961371e6b76f8eb247b3ad1803ace376b",
   ".brain/guardianes/diapositivas.py": "415afda3d778fdc8d4e680b1f348fe23435d03e460014b5f36026fc84eed777a",
@@ -82,9 +83,9 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "95ca9c9b70271de1d990b61744a71659252c7342a4ebc5955fc73b1fb5c2966d",
-  ".brain/guardianes/web.py": "2b13dd656c068313bef16cb9f10eafba89d47f59378ba79efb56717c1831de02",
-  ".brain/guardianes/web_proyectos.py": "0c5b3a5900f5dda70dfa2c8f2630fe3e5a40ae7fadd9d3377b3fe91a4885bc1a",
+  ".brain/guardianes/textos.py": "f8c5f4f6dd990ac64b21c2fed8792ebe5d8c4cdf4b2ddcafd569b839b22af606",
+  ".brain/guardianes/web.py": "6c73f0864ed3bbe0848c1d31c9c0f378c781c550b8da6017759041809411da1f",
+  ".brain/guardianes/web_proyectos.py": "7074a1a077faa67704285f7b66e83d38d2253a2570232ca399b62eb23d8a8efc",
   ".brain/pruebas/_plantilla.en.md": "06242a2a2b21091835e2922a523aa29b97bbd6afa4fe5603a6b35d2a3bf2ae92",
   ".brain/pruebas/_plantilla.md": "14e3cf8def6296e9ebd45f79aba9385c555ba1550ee4b3eedd989d86c9ea8073",
   ".brain/specs/_template.en.md": "4480e72e09727c9b5afeadd2122257f94e03d56fd11b10ce044d2ec6fd538108",
@@ -177,6 +178,7 @@
   "tests/test_auditor.py": "50fb088994b25791f0678f976a43d4b44a88d7d4416c161c6a275c94b7dfeaef",
   "tests/test_buscar.py": "112d758273f47c9a962d3fba3e1597da527de74b88cc52e7e0cb719ec1094c58",
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
+  "tests/test_clonar_repos.py": "939bf57941feb010b5927be7f1476adb9cb9d166c4a13310e6bf5b26299845a2",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
   "tests/test_diagramas.py": "eb53251c9ddbaad2228a07135706d3eb3122c0c09999e99076feff6bcf1b2f13",
   "tests/test_diapositivas.py": "d7a21b88370174a2d9cb1323dd274d27520c635b201e73b736479657d8a94c8e",
@@ -235,7 +237,8 @@
   "tests.test_auditor",
   "tests.test_web",
   "tests.test_web_proyectos",
-  "tests.test_github_login"
+  "tests.test_github_login",
+  "tests.test_clonar_repos"
  ],
  "retirados": [
   ".brain/guardianes/modo_auto.py",
@@ -254,5 +257,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.71.0"
+ "version": "1.72.0"
 }

@@ -327,3 +327,4 @@
 2026-11-27 | otro | Claude (cerebro-vivo #49) | Darwin borró la app de prueba cerebro-vivo-prueba-fase1; anotado en la spec 097 | Cambio pequeño
 2026-11-27 | otro | Claude (cerebro-vivo #49) | Darwin borró prueba-097 del ordenador limpio; anotado en la spec 097 | Cambio pequeño
 2026-11-27 | otro | Claude (cerebro-vivo #49) | Plan de la fase 3 (clonado) escrito en la spec 097 sección 13, pendiente de aprobación de Darwin | Cambio pequeño
+2026-11-27 | otro | Claude (cerebro-vivo #50) | Fase 3 (clonado) de la spec 097 programada, v1.72.0: clonar_repos.py, 3 acciones, pestaña GitHub con simulación/clonado/Parar, textos es/en, test_clonar_repos (23 pruebas); 876 pruebas en verde. Sin probar con GitHub real ni en navegador; sin commitear ni subir | Cambio pequeño
