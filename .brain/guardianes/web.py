@@ -209,7 +209,7 @@ async function proyectos(){marca('proyectos');limpia($('lado'));pre(T.web_cargan
  $('lado').appendChild(el('button',T.web_anadir,async()=>{if(!f.value.trim())return;if(!confirm(T.web_confirma_anadir+'\\n'+f.value))return;
   try{await post('registrar_proyecto',{ruta:f.value});await proyectos()}catch(x){pre(x.message)}}));
  pre(d.proyectos.length?T.web_elige_proyecto:T.web_sin_proyectos)}catch(x){pre(x.message)}}
-function tam(kb){return kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB'}
+function tam(kb){return kb>=1048576?(kb/1048576).toFixed(1)+' GB':(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')}
 async function github(){marca('github');limpia($('lado'));pre(T.web_cargando);let e;try{e=await (await api('/api/github/estado')).json()}catch(x){pre(x.message);return}
  const c=$('cuerpo');limpia(c);c.appendChild(el('div',T['web_gh_almacen_'+e.almacen]||''));
  if(!e.sesion){const s=el('pre');c.appendChild(el('button',T.web_gh_entrar,()=>ghEntrar(c,s)));
@@ -228,7 +228,7 @@ async function github(){marca('github');limpia($('lado'));pre(T.web_cargando);le
   const a=el('a',d.instalar);if(d.instalar.indexOf('https://github.com/')===0)a.href=d.instalar;a.target='_blank';a.rel='noopener noreferrer';s.appendChild(a)}
  const cl=el('div'),fc=el('input'),sal=el('div');fc.value=d.carpeta||'';fc.style.width='70%%';cl.appendChild(el('p',T.web_gh_clon_carpeta));cl.appendChild(fc);
  const sel=()=>fila.filter(f=>f.k.checked&&(!(f.r.fork||f.r.archivado)||ocultos)).map(f=>f.r.nombre);
- cl.appendChild(el('button',T.web_gh_clon_simular,()=>ghSimular(sel,fc,sal)));cl.appendChild(sal);s.appendChild(cl);
+ cl.appendChild(el('button',T.web_gh_clon_simular,()=>ghSimular(sel,fc,sal)));cl.appendChild(el('button',T.web_gh_borrar_simular,()=>ghSimularBorrado(sel,fc,sal)));cl.appendChild(sal);s.appendChild(cl);
  sumar()}
 async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal.textContent=T.web_gh_err_clon_vacio;return}
  let d;try{d=await post('github_simular_clonado',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
@@ -239,11 +239,22 @@ async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal
  sal.appendChild(el('button',T.web_gh_clon_confirmar,async()=>{if(!confirm(T.web_gh_clon_confirma+'\\n'+d.carpeta))return;
   let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
   ghSeguir(sal,j.id)}))}
+async function ghSimularBorrado(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal.textContent=T.web_gh_err_clon_vacio;return}
+ let d;try{d=await post('github_simular_borrado',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
+ d.repos.forEach(r=>{let t=r.nombre+' · ';if(r.estado!=='borrable'){t+=T.web_gh_borrar_no_clonado}else{t+=r.local+' · '+tam(r.kb);
+   if(r.peligro){t+=' · '+T.web_gh_borrar_peligro+(r.sucio?' '+T.web_gh_borrar_sucio:'')+(r.sin_subir>0?' '+T.web_gh_borrar_sin_subir.replace('NN',r.sin_subir):'')+(r.stash>0?' '+T.web_gh_borrar_stash:'')}}
+  const e=el('div',t);if(r.peligro)e.style.color='#b00020';sal.appendChild(e)});
+ if(!d.borrables){sal.appendChild(el('p',T.web_gh_borrar_nada));return}
+ sal.appendChild(el('p',T.web_gh_borrar_resumen.replace('NN',d.borrables).replace('SS',tam(d.kb))));
+ let forzar=false;if(d.peligro){const l=el('label'),k=document.createElement('input');k.type='checkbox';k.onchange=()=>{forzar=k.checked};l.appendChild(k);l.appendChild(document.createTextNode(' '+T.web_gh_borrar_forzar));sal.appendChild(l)}
+ sal.appendChild(el('button',T.web_gh_borrar_confirmar,async()=>{const t=prompt(T.web_gh_borrar_pide.replace('PP',T.web_gh_borrar_palabra));if(t===null)return;
+  let j;try{j=await post('github_borrar',{repos:n,carpeta:fc.value,texto:t.trim(),forzar:forzar})}catch(x){sal.textContent=x.message;return}
+  ghSeguir(sal,j.id)}))}
 async function ghSeguir(sal,id){limpia(sal);const p=el('div'),b=el('button',T.web_gh_clon_parar,async()=>{try{await post('github_parar_clonado',{id:id})}catch(x){}});sal.appendChild(b);sal.appendChild(p);
  for(;;){let e;try{e=await (await api('/api/github/clonado?id='+encodeURIComponent(id))).json()}catch(x){p.textContent=x.message;return}
   limpia(p);e.repos.forEach(r=>{const t=r.nota&&r.nota.indexOf('web_')===0?T[r.nota]:r.nota;
    p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')))});
-  if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+T.web_gh_clon_fin.replace('AA',e.clonados).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados)p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return}
+  if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+(e.tipo==='borrar'?T.web_gh_borrar_fin.replace('AA',e.borrados):T.web_gh_clon_fin.replace('AA',e.clonados)).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados&&e.tipo!=='borrar')p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return}
   await new Promise(r=>setTimeout(r,2000));if(!document.body.contains(p))return}}
 async function ghEntrar(c,s){let d;try{d=await post('github_iniciar',{})}catch(x){s.textContent=x.message;return}
  limpia(s);const g=el('div',d.codigo);g.style.cssText='font:700 32px ui-monospace,Consolas,monospace;letter-spacing:4px;margin:8px 0';

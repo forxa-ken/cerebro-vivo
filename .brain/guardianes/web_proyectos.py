@@ -28,7 +28,8 @@ ACCIONES = {"ver_proyectos": "lectura", "registrar_proyecto": "dueno", "simular_
             "tarea_pruebas": "dueno", "tarea_auditor": "dueno", "tarea_cerrar": "dueno", "parar_tarea": "dueno",  # tareas del método (fase 3)
             "github_estado": "dueno", "github_repos": "dueno",  # spec 097, fase 2: login local con GitHub, solo lectura; es la sesión del dueño, nadie más la usa
             "github_iniciar": "dueno", "github_sondear": "dueno", "github_salir": "dueno",
-            "github_simular_clonado": "dueno", "github_clonar": "dueno", "github_parar_clonado": "dueno"}  # spec 097, fase 3: clonado
+            "github_simular_clonado": "dueno", "github_clonar": "dueno", "github_parar_clonado": "dueno",
+            "github_simular_borrado": "dueno", "github_borrar": "dueno"}  # spec 097, fase 3: clonado y borrado de clones
 GITHUB = {"github_estado": "estado", "github_repos": "repositorios", "github_iniciar": "iniciar", "github_sondear": "sondear",
           "github_salir": "salir"}  # acción -> función de github_login.py; nada de lo que llega de fuera elige otra cosa
 REALES = {"actualizar_real": "simular_actualizar", "instalar_real": "simular_instalar"}  # cada acción real exige su simulación hecha antes
@@ -590,7 +591,8 @@ def parar_tarea(raiz, usuario, job_id):
     return 200, {"ok": True}
 
 
-CLONADO = {"github_simular_clonado": "simular", "github_clonar": "clonar", "github_parar_clonado": "parar"}  # acción -> función de clonar_repos.py
+CLONADO = {"github_simular_clonado": "simular", "github_clonar": "clonar", "github_parar_clonado": "parar",
+            "github_simular_borrado": "simular_borrado", "github_borrar": "borrar"}  # acción -> función de clonar_repos.py
 
 
 def _github(raiz, usuario, accion, datos=None):

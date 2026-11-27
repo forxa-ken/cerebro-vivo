@@ -187,7 +187,8 @@ def _plan(seleccion, carpeta, listado):
 
 
 def _publico(items):
-    return [{k: i[k] for k in ("nombre", "local", "estado", "kb", "privado", "superficial", "arnes", "nota", "env")
+    return [{k: i[k] for k in ("nombre", "local", "estado", "kb", "privado", "superficial", "arnes", "nota", "env",
+                               "sucio", "sin_subir", "stash", "peligro")
              if k in i} for i in items]
 
 
@@ -339,4 +340,155 @@ def estado(ident):
         its = _publico(t["items"])
         cuenta = lambda e: sum(1 for i in its if i["estado"] == e)   # noqa: E731
         return {"estado": t["estado"], "repos": its, "clonados": cuenta("ok"), "saltados": cuenta("saltado") + cuenta("conflicto"),
-                "fallidos": cuenta("fallido"), "carpeta": t["carpeta"]}
+                "fallidos": cuenta("fallido"), "carpeta": t["carpeta"], "borrados": cuenta("borrado"), "tipo": t.get("tipo", "clonar")}
+
+
+# ---------------------------------------------------------------- borrar clones (spec 097, fase 3)
+# Solo se borra una carpeta que sea hija directa de la carpeta elegida, que no sea un enlace, que tenga .git y cuyo `origin` sea
+# exactamente la dirección de ese repositorio de GitHub. Nada más, por muy marcado que esté. Antes se simula y se avisa de lo que se perdería.
+PALABRAS_BORRAR = ("BORRAR", "DELETE")
+
+
+def _es_clon(carpeta, dest, nombre):
+    """¿`dest` es de verdad el clon de `nombre` dentro de `carpeta`? Un enlace o unión nunca lo es (no se sigue)."""
+    try:
+        if os.path.normcase(os.path.dirname(os.path.abspath(dest))) != os.path.normcase(carpeta):
+            return False
+        git_ = os.path.join(dest, ".git")
+        if os.path.islink(dest) or os.path.islink(git_) or not os.path.isdir(dest) or not os.path.isdir(git_):
+            return False
+        if os.path.normcase(os.path.realpath(dest)) != os.path.normcase(os.path.abspath(dest)):
+            return False
+        return _norm(_origen_de(dest)) == _norm(URL(nombre))
+    except OSError:
+        return False
+
+
+def _tamano_kb(dest, tope=500_000):
+    total, n = 0, 0
+    for r, _, archivos in os.walk(dest):
+        for a in archivos:
+            n += 1
+            if n > tope:
+                return total // 1024
+            try:
+                total += os.lstat(os.path.join(r, a)).st_size
+            except OSError:
+                pass
+    return total // 1024
+
+
+def _riesgo(dest):
+    """Lo que se perdería al borrar: cambios sin commitear, commits que no están en GitHub y alijos (stash). Si git no puede
+    decirlo, se cuenta como riesgo (mejor una falsa alarma que perder trabajo)."""
+    env, nunca = _env(None), lambda: False   # noqa: E731
+    def corre(*a):
+        c, s = GIT(["-C", dest] + list(a), env, TIMEOUT_LECTURA, nunca)
+        if c == -2:
+            raise ErrorGitHub("web_gh_err_clon_sin_git", 500)
+        return c, [l for l in s.splitlines() if l.strip()]
+    c1, st = corre("status", "--porcelain")
+    c2, sin = corre("log", "--branches", "--not", "--remotes", "--oneline")
+    c3, al = corre("stash", "list")
+    ok = c1 == 0 and c2 == 0 and c3 == 0
+    r = {"sucio": (not ok) or bool(st), "sin_subir": len(sin) if c2 == 0 else -1, "stash": len(al) if c3 == 0 else -1}
+    r["peligro"] = (not ok) or bool(st) or bool(sin) or bool(al)
+    return r
+
+
+def _plan_borrado(seleccion, carpeta, listado):
+    por_nombre = {r["nombre"]: r for r in listado["repos"]}
+    items = []
+    for nombre in seleccion:
+        if nombre not in por_nombre:
+            raise ErrorGitHub("web_gh_err_clon_no_listado", 400)
+        prop, _, rep = nombre.partition("/")
+        if not (nombre_valido(prop) and nombre_valido(rep)):
+            raise ErrorGitHub("web_gh_err_clon_nombre", 400)
+        it = {"nombre": nombre, "local": rep, "destino": os.path.join(carpeta, rep), "estado": "no_clonado", "kb": 0, "nota": ""}
+        for local in (rep, prop + "-" + rep):
+            dest = os.path.join(carpeta, local)
+            if _es_clon(carpeta, dest, nombre):
+                it.update({"local": local, "destino": dest, "estado": "borrable"})
+                break
+        items.append(it)
+    return items
+
+
+def simular_borrado(datos):
+    """No borra nada: dice qué carpetas serían borradas, cuánto ocupan y qué trabajo se perdería."""
+    seleccion = _seleccion(datos)
+    carpeta, _ = _carpeta(datos.get("carpeta"))
+    items = _plan_borrado(seleccion, carpeta, gh.repositorios())
+    for it in items:
+        if it["estado"] == "borrable":
+            it["kb"] = _tamano_kb(it["destino"])
+            it.update(_riesgo(it["destino"]))
+    borrables = [i for i in items if i["estado"] == "borrable"]
+    with _CERROJO:
+        for k in [k for k, t in _SIMULACIONES.items() if AHORA() - t > VIDA_SIMULACION]:
+            del _SIMULACIONES[k]
+        if borrables:
+            _SIMULACIONES[("borrar", tuple(sorted(seleccion)), carpeta)] = AHORA()
+    return {"carpeta": carpeta, "repos": _publico(items), "borrables": len(borrables), "kb": sum(i["kb"] for i in borrables),
+            "peligro": any(i.get("peligro") for i in borrables), "vida": VIDA_SIMULACION}
+
+
+def borrar(datos):
+    """Borra de verdad, en segundo plano, lo simulado hace poco. Exige escribir la palabra; lo que tenga trabajo sin guardar
+    solo se borra si se pide expresamente (`forzar`)."""
+    seleccion = _seleccion(datos)
+    carpeta, _ = _carpeta(datos.get("carpeta"))
+    if datos.get("texto") not in PALABRAS_BORRAR:
+        raise ErrorGitHub("web_gh_err_borrar_texto", 400)
+    clave = ("borrar", tuple(sorted(seleccion)), carpeta)
+    with _CERROJO:
+        t = _SIMULACIONES.get(clave)
+        if t is None or AHORA() - t > VIDA_SIMULACION:
+            _SIMULACIONES.pop(clave, None)
+            raise ErrorGitHub("web_gh_err_borrar_sin_simulacion", 409)
+        if _ACTIVO[0] is not None and _TRABAJOS[_ACTIVO[0]]["estado"] == "corriendo":
+            raise ErrorGitHub("web_gh_err_clon_ocupado", 409)
+    items = [i for i in _plan_borrado(seleccion, carpeta, gh.repositorios()) if i["estado"] == "borrable"]
+    ident = uuid.uuid4().hex[:12]
+    trabajo = {"id": ident, "estado": "corriendo", "parada": False, "carpeta": carpeta, "items": items, "tipo": "borrar",
+               "forzar": datos.get("forzar") is True}
+    with _CERROJO:
+        _TRABAJOS[ident] = trabajo
+        _ACTIVO[0] = ident
+        _SIMULACIONES.pop(clave, None)   # una simulación autoriza un solo borrado
+    hilo = threading.Thread(target=_correr_borrado, args=(trabajo,), daemon=True)
+    trabajo["hilo"] = hilo
+    hilo.start()
+    return {"id": ident}
+
+
+def _quitar_solo_lectura(func, ruta, _info):
+    os.chmod(ruta, 0o700)   # los objetos de .git son de solo lectura en Windows
+    func(ruta)
+
+
+def _borrar_una(trabajo, it):
+    if not _es_clon(trabajo["carpeta"], it["destino"], it["nombre"]):   # se mira otra vez: pudo cambiar desde la simulación
+        it["estado"], it["nota"] = "saltado", "web_gh_err_borrar_cambio"
+        return
+    it.update(_riesgo(it["destino"]))
+    if it["peligro"] and not trabajo["forzar"]:
+        it["estado"], it["nota"] = "saltado", "web_gh_err_borrar_peligro"
+        return
+    shutil.rmtree(it["destino"], onerror=_quitar_solo_lectura)
+    it["estado"] = "borrado" if not os.path.lexists(it["destino"]) else "fallido"
+
+
+def _correr_borrado(trabajo):
+    try:
+        for it in trabajo["items"]:
+            if trabajo["parada"]:
+                it["estado"] = "pendiente"
+                continue
+            try:
+                _borrar_una(trabajo, it)
+            except Exception as e:  # noqa: BLE001  (un fallo no para a los demás)
+                it["estado"], it["nota"] = "fallido", type(e).__name__
+    finally:
+        trabajo["estado"] = "parado" if trabajo["parada"] else "terminado"
