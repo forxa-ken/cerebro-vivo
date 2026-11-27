@@ -127,3 +127,27 @@ El ordenador de llegada **no tiene nada**: ni Git, ni Python, ni la IA, ni el ar
 - Aceptación del instalador: firma verificada con clave independiente, versiones fijadas, sin dejar restos si falla.
 - Aceptación de privados y organizaciones: un repositorio privado y uno de organización se listan y clonan solo con los permisos mínimos.
 - Prueba de uso real al final (fase 5) en un ordenador vacío, con evidencia guardada.
+
+## 13. Fase 3: plan del clonado (2026-11-27, pendiente de aprobación de Darwin)
+**Objetivo:** desde la pestaña GitHub, clonar a este ordenador los repositorios marcados, con simulación previa y confirmación. Solo lee de GitHub; no sube nada.
+
+**Decisiones por defecto (Darwin las cambia si quiere):** carpeta de trabajo elegible, con sugerencia `%USERPROFILE%\Proyectos`; marcados solo los normales (como en la fase 2); lo ya clonado se **salta**, nunca se pisa.
+
+**Piezas**
+1. **Módulo `clonar_repos.py`** (solo librería estándar), separado de `github_login.py`. Acciones nuevas en la capa de reglas, todas rol `dueno` y con la señal anti-falsificación de un solo uso: `github_simular_clonado`, `github_clonar`, `github_parar_clonado`.
+2. **Los nombres no se fían del navegador.** La web manda solo `propietario/nombre`; el servidor los cruza con **su propio listado recién pedido a GitHub** y descarta lo que no esté (nunca se clona una dirección que llegue de fuera). La dirección de clonado la construye el servidor: `https://github.com/propietario/nombre.git`.
+3. **Carpeta de destino:** `CARPETA/nombre`. Se valida: ruta absoluta, existente o creable, no dentro de `.brain/` ni de otro repositorio. El nombre del repositorio se valida contra `[A-Za-z0-9._-]+`, sin `.` ni `..`, ni nombres reservados de Windows; si dos repositorios de distinto dueño chocan, el segundo va a `propietario-nombre`. Nada se escribe fuera de `CARPETA`.
+4. **Simulación (no toca el disco):** por repositorio dice «nuevo», «ya clonado, se salta» (la carpeta es un repo con el mismo `origin`) o «conflicto, se salta» (existe y es otra cosa); suma el tamaño de lo nuevo y comprueba el **espacio libre** (con margen del 50 %, porque el tamaño de la API es aproximado). Guarda la simulación 10 minutos con la selección exacta; el clonado real exige esa simulación **idéntica** (misma lista, misma carpeta).
+5. **Clonado real, en segundo plano** como las tareas de la fase 3 de la spec 090: uno tras otro, estado por repositorio, botón **Parar**, tiempo máximo por repositorio (10 min) y **un solo reintento**. Si falla uno, los demás siguen y lo ya clonado se conserva. Un clon a medias **no se borra**: se renombra a `nombre.parcial-FECHA` y se dice.
+6. **El token no aparece en argumentos ni se escribe en disco:** se pasa a `git` por variables de entorno (`GIT_CONFIG_COUNT`/`KEY`/`VALUE` con la cabecera de autorización), con `GIT_TERMINAL_PROMPT=0`. Así no queda en la lista de procesos, en `.git/config` ni en el `origin` (que queda como dirección limpia). Se comprueba tras cada clonado y se **verifica con una prueba**.
+7. **Contenido de terceros, sin ejecutar nada:** `--no-recurse-submodules`, `core.hooksPath` vacío, filtros y `fsmonitor` apagados, sin LFS automático. Ni la web ni el clonado ejecutan nada de lo clonado.
+8. **Informe final** en la pestaña: repositorios clonados, saltados y fallidos; cada uno marcado **«con arnés» / «sin arnés»** (hay o no `.brain/`); el aviso de lo que **no viaja** (§7: secretos, `.env`, archivos ignorados, programas locales como VMware); y, si el repo trae `.env.example` o similar, la nota de que necesita credenciales propias. Cada acción queda en `web_actividad.log`, sin token.
+9. **Textos y prueba de paridad:** claves `web_gh_*` en español e inglés; manual, `CAMBIOS.md`, versión (1.72.0) y manifiesto al día.
+
+**Pruebas (sin red y sin GitHub real)**
+- `git` simulado e inyectable, más una prueba de integración con un repositorio local de verdad en una carpeta temporal: clona, se salta lo ya clonado, no pisa un conflicto, deja el `origin` limpio, y el token **no está** en argumentos, entorno heredado, `.git/config` ni registros.
+- Rechazos: nombre que no está en el listado, nombre con `..` o `/`, carpeta fuera de lo permitido, acción sin señal anti-falsificación, simulación caducada o distinta.
+- Falla a mitad: tiempo agotado, reintento, parar, disco lleno; lo hecho se conserva.
+- **Prueba real al final, con Darwin:** un repositorio pequeño privado (por ejemplo `Duoplanning`) clonado de verdad desde la web, y comprobar que no queda el token en ninguna parte.
+
+**Fuera de esta fase:** instalador y página de entrada (fase 4), auditoría independiente y prueba en un ordenador vacío (fase 5), `/sincronizar` y el modo organizaciones más allá de listar lo que la app ya ve.
