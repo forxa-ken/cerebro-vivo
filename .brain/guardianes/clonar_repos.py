@@ -287,6 +287,9 @@ def _una(trabajo, it):
             return
     it["estado"] = "ok"
     _repasar(it, token)
+    if it["estado"] == "ok":   # spec 097 §17: en un ordenador preparado con el instalador, «borrar todo» debe conocer este clon
+        import borrar_todo
+        borrar_todo.apuntar_clon(it["nombre"], it["destino"])
 
 
 def _repasar(it, token):

@@ -32,7 +32,9 @@ ACCIONES = {"ver_proyectos": "lectura", "registrar_proyecto": "dueno", "simular_
             "github_simular_borrado": "dueno", "github_borrar": "dueno",
             "buscar_en_anadir": "dueno", "buscar_en_quitar": "dueno",  # spec 097, fase 3: clonado y borrado de clones
             "github_contenido": "dueno",  # vista previa (solo nombres) de las carpetas de un repositorio de GitHub
-            "listar_carpetas": "dueno"}  # selector de carpetas dentro de la web: solo lista nombres de carpetas, no cambia nada
+            "listar_carpetas": "dueno",  # selector de carpetas dentro de la web: solo lista nombres de carpetas, no cambia nada
+            "simular_borrar_todo": "dueno", "borrar_todo_real": "dueno"}  # spec 097 §17: dejar un ordenador de paso como estaba
+BORRAR_TODO = {"simular_borrar_todo": "simular_web", "borrar_todo_real": "borrar_web"}  # acción -> función de borrar_todo.py
 TOPE_CARPETAS = 500  # carpetas que se enseñan como máximo en una lista
 GITHUB = {"github_estado": "estado", "github_repos": "repositorios", "github_iniciar": "iniciar", "github_sondear": "sondear",
           "github_salir": "salir"}  # acción -> función de github_login.py; nada de lo que llega de fuera elige otra cosa
@@ -667,6 +669,30 @@ def _github(raiz, usuario, accion, datos=None):
     return 200, res
 
 
+def _hay_registro():
+    """¿Este ordenador se preparó con el instalador? Solo entonces la web ofrece «borrar todo»."""
+    import borrar_todo as bt
+    return os.path.isfile(bt.RUTA_REGISTRO)
+
+
+def _borrar_todo(raiz, usuario, accion, datos):
+    import borrar_todo as bt
+    from github_login import ErrorGitHub
+    try:
+        if accion == "borrar_todo_real":
+            anotar(raiz, usuario, accion, "", "lanzado")   # antes: después la web se cierra y su carpeta se borra
+        res = getattr(bt, BORRAR_TODO[accion])(datos)
+    except ErrorGitHub as e:
+        anotar(raiz, usuario, accion, "", "error: " + e.clave)
+        return e.codigo, {"error": e.texto()}
+    except Exception as e:  # noqa: BLE001
+        anotar(raiz, usuario, accion, "", "error: " + type(e).__name__)
+        return 500, {"error": tp("web_gh_err_respuesta")}
+    if accion == "simular_borrar_todo":
+        anotar(raiz, usuario, accion, "", "ok")
+    return 200, res
+
+
 def estado_clonado(ident):
     """Solo mirar: cómo va un clonado en marcha. Sin token ni rutas ajenas."""
     import clonar_repos as cl
@@ -712,6 +738,8 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
         return (200, res) if ok else (400, {"error": tp(res)})
     if accion in GITHUB or accion in CLONADO or accion == "github_contenido":  # no depende de ningún proyecto; el token nunca se anota ni se devuelve
         return _github(raiz, usuario, accion, datos)
+    if accion in BORRAR_TODO:
+        return _borrar_todo(raiz, usuario, accion, datos)
     if not es_repo_arnes(raiz):
         return 409, {"error": tp("web_err_no_repo")}
     try:
@@ -719,7 +747,8 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
             return parar_tarea(raiz, usuario, datos.get("id"))
         if accion == "ver_proyectos":
             return 200, {"rol": usuario["rol"], "version_repo": _version_repo(raiz),
-                         "proyectos": [info(raiz, p) for p in cargar_proyectos(raiz)], "buscar_en": cargar_buscar_en(raiz)}
+                         "proyectos": [info(raiz, p) for p in cargar_proyectos(raiz)], "buscar_en": cargar_buscar_en(raiz),
+                         "borrar_todo": _hay_registro()}
         if accion == "registrar_proyecto":
             ok, res = registrar(raiz, datos.get("ruta"), datos.get("nombre"))
             anotar(raiz, usuario, accion, datos.get("ruta") if isinstance(datos.get("ruta"), str) else "", "ok" if ok else res)

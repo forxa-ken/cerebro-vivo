@@ -634,7 +634,23 @@ async function proyectos(){const ind=$('ind');limpia(ind);limpia($('lado'));PROY
  const f=el('input');f.placeholder=T.web_ruta;ind.appendChild(f);ind.appendChild(examinar(f));
  ind.appendChild(el('button',T.web_anadir,async()=>{if(!f.value.trim())return;if(!confirm(T.web_confirma_anadir+'\\n'+f.value))return;
   try{const ruta=f.value;await post('registrar_proyecto',{ruta:ruta});aviso(T.web_aviso_proyecto+ruta);await proyectos()}catch(x){pre(x.message)}}));
+ if(d.borrar_todo){ind.appendChild(el('div',T.web_bt_titulo)).className='g';ind.appendChild(enlace(T.web_bt_titulo,borrarTodo))}  // solo en ordenadores preparados con el instalador
  pre(d.proyectos.length?T.web_elige_proyecto:T.web_sin_proyectos)}catch(x){pre(x.message)}}
+// spec 097 §17: «borrar todo» simula aquí; el borrado real corre en una consola aparte y esta web se cierra
+async function borrarTodo(){const c=$('cuerpo');limpia(c);c.appendChild(el('h3',T.web_bt_titulo));const sal=el('div');
+ c.appendChild(el('button',T.web_bt_simular,async()=>{limpia(sal);sal.textContent=T.web_cargando;let d;try{d=await post('simular_borrar_todo',{})}catch(x){sal.textContent=x.message;return}
+  limpia(sal);if(d.danado){sal.textContent=T.web_bt_danado.replace('%%s',d.registro);return}if(!d.hay){sal.textContent=T.web_bt_no_hay;return}
+  sal.appendChild(el('p',T.web_bt_ayuda.replace('%%s',d.registro)));
+  d.items.forEach(i=>{let t=i.tipo==='credencial'?T.web_bt_i_credencial:i.ruta+' · '+T['web_bt_e_'+i.estado]+(i.kb?' · '+tam(i.kb):'');
+   if(i.peligro)t+=' · '+T.web_gh_borrar_peligro+(i.sucio?' '+T.web_gh_borrar_sucio:'')+(i.sin_subir>0?' '+T.web_gh_borrar_sin_subir.replace('NN',i.sin_subir):'')+(i.stash>0?' '+T.web_gh_borrar_stash:'');
+   const e=el('div',t);if(i.peligro)e.style.color='#b00020';sal.appendChild(e)});
+  d.programas.forEach(p=>sal.appendChild(el('div',p.id+' · '+T['web_bt_p_'+p.estado])));
+  const caja=txt=>{const l=el('label'),k=document.createElement('input');k.type='checkbox';l.style.display='block';l.appendChild(k);l.appendChild(document.createTextNode(' '+txt));sal.appendChild(l);return k};
+  const kf=d.peligro?caja(T.web_bt_forzar):null,kp=d.programas.some(p=>p.estado==='desinstalable')?caja(T.web_bt_programas):null;
+  sal.appendChild(el('p',T.web_bt_autorizaciones.replace('%%s',d.autorizaciones)));
+  sal.appendChild(el('button',T.web_bt_confirmar,async()=>{const t=prompt(T.web_gh_borrar_pide.replace('PP',T.web_gh_borrar_palabra));if(t===null)return;
+   try{await post('borrar_todo_real',{texto:t.trim(),forzar:!!(kf&&kf.checked),programas:!!(kp&&kp.checked)});limpia(sal);sal.textContent=T.web_bt_lanzado}catch(x){sal.textContent=x.message}}))}));
+ c.appendChild(sal)}
 async function nube(ind){ind.appendChild(enlace(T.web_gh_clonar,github));const lista=el('div');ind.appendChild(lista);lista.textContent=T.web_cargando;let e;
  try{e=await (await api('/api/github/estado')).json()}catch(x){lista.textContent=x.message;return}
  if(!e.sesion){limpia(lista);lista.appendChild(enlace(T.web_proy_gh_entrar,github));return}

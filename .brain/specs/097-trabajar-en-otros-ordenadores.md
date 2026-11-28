@@ -184,3 +184,33 @@ Siguen fuera de alcance la fase 4 y el modo «solo en línea».
 **Fuera de alcance:** editar archivos desde la web, la fase 4 (instalador, borrar todo) y el modo «solo en línea».
 
 **Preguntas para Darwin:** (1) ¿orden A → B → C, o empezar por C, que es lo que más le molesta? (2) ¿Ver archivos de código de los proyectos (no solo `.brain/`), siempre en solo lectura? (3) ¿Los secretos nunca visibles, aunque sean tuyos? (4) ¿«Medir uso» queda solo de Cerebro?
+
+## 17. Fase 4: plan del instalador y de «borrar todo» (2026-11-28, pendiente de aprobación de Darwin)
+
+**Objetivo:** en un Windows sin nada, un solo archivo descargado de la página pública deja Git, Python, el arnés y (si se eligen) las IA listos y abre la web local; y un comando **«borrar todo»** deja el equipo como estaba. Solo Windows (Mac fuera de alcance, ver cabecera). El modo «solo en línea» sigue fuera (§14).
+
+**Piezas**
+1. **Instalador `instalar_cerebro.ps1`** (PowerShell, legible de arriba abajo, sin descargar otros scripts). Se lanza con un `.bat` de dos líneas para no pedir cambiar la política de ejecución. Pasos, cada uno con tiempo máximo y parada limpia si falla (regla 8):
+   - Comprueba Windows 10/11 y `winget`; si falta `winget`, se detiene y explica cómo conseguirlo (no lo instala por su cuenta).
+   - **Detecta lo ya instalado** y no lo reinstala. Instala solo lo que falta, con `Id` exacto, versión fijada, `--source winget --accept-source-agreements` (§9 bis): `Git.Git`, `Python.Python.3.12`. Avisa antes de que Git pide administrador.
+   - Pregunta (casillas, ninguna marcada por defecto) qué IA instalar: Claude Code, Codex, Antigravity. Avisa antes de lo que hará cada una al abrirse (iniciar sesión; Claude Code pide confiar en la carpeta y arranca en modo automático).
+   - Clona `cerebro-vivo` (repositorio público, sin token) en la carpeta de trabajo elegida (sugerencia `%USERPROFILE%\Proyectos`), con las mismas protecciones del clonado (§13.7).
+   - **Registro de instalación** `%LOCALAPPDATA%\CerebroVivo\instalacion.json` (fuera de git): qué instaló él (programas, carpetas, fecha). Es la única fuente de «borrar todo».
+   - Abre la web local en el navegador por defecto del usuario (no uno incrustado, §9 bis), donde sigue el login de GitHub y el clonado (fases 2 y 3).
+2. **El clonado desde la web apunta en ese registro** cada carpeta que crea, para que «borrar todo» la conozca.
+3. **«Borrar todo»** (botón en la web y `borrar_todo.bat` por si la web no arranca):
+   - **Simula primero:** lista lo que borraría, con tamaño, sacado **solo del registro** (nunca una carpeta por suposición).
+   - **Avisa de lo que se perdería** por clon: cambios sin commitear, commits sin subir, stash (reutiliza la simulación de borrado de clones de la v1.73.0).
+   - Exige escribir BORRAR. Borra los clones y la carpeta del arnés, quita el permiso guardado en el Administrador de credenciales y el propio registro.
+   - Git, Python y las IA: **solo si los instaló el instalador** y con casilla aparte (desmarcada por defecto); se desinstalan con `winget uninstall --id … -e`.
+   - Dice que la autorización de la app en github.com no se puede quitar desde aquí y da la dirección (`https://github.com/settings/apps/authorizations`).
+4. **Página de entrada:** la pestaña «Instalar» de gh-pages (hoy oculta, pendiente 64) ofrece descargar el `.bat` + `.ps1` desde una versión publicada de GitHub (Release), con el hash y los pasos. **Subir la página y crear la Release solo con orden de Darwin.**
+5. **Textos es/en** del instalador y del borrado; manual, CAMBIOS, versión y manifiesto.
+
+**Firma del instalador (§8 pide firma con clave independiente de la página):** Windows solo confía de verdad en una firma de código de pago (Authenticode, unos 100-300 € al año, más trámites). Sin ella, SmartScreen avisará de «editor desconocido». **Decisión de Darwin.** Opción barata y honesta para empezar: script legible + hash publicado en la Release; eso **es un parche** frente a §8 (el hash vive junto a la descarga y no acredita quién lo hizo) y debe decirse así en la página.
+
+**Pruebas (sin red y sin instalar nada de verdad):** `winget` y `git` simulados; detecta lo ya instalado; falla a mitad y no deja nada sin apuntar en el registro; «borrar todo» nunca toca lo que no está en el registro (carpetas ajenas, rutas con `..`, registro manipulado que apunta fuera de la carpeta de trabajo o a `C:\Windows`), avisa de cambios sin subir, no desinstala programas que ya estaban. **Prueba real con Darwin** en el Windows 10 Home de prueba (§9 bis): instalar desde cero, clonar, borrar todo y comprobar que el equipo queda como estaba.
+
+**Orden propuesto:** (a) registro + «borrar todo» (se puede probar ya en este PC con clones de la web); (b) instalador; (c) página de entrada y Release (con orden de subir).
+
+**Decisiones de Darwin (2026-11-28):** plan aprobado; se empieza por (a) registro + «borrar todo»; **sin firma de pago por ahora** (script legible + hash, dicho en la página como parche); los programas (Git, Python, IA) solo se desinstalan con **casilla aparte, desmarcada por defecto**, y nunca los que ya estaban antes.

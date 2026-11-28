@@ -35,6 +35,9 @@ class Base(unittest.TestCase):
         self.listado = {"usuario": "yo", "repos": [repo("yo/uno"), repo("yo/dos"), repo("otro/uno")], "cortado": False}
         viejo = (gh.repositorios, gh._token, cl.GIT, cl.URL, dict(cl._SIMULACIONES))
         gh.repositorios, gh._token = (lambda: self.listado), (lambda: SECRETO)
+        import borrar_todo as bt   # el clonado apunta en el registro de instalación: nunca en el real de este ordenador
+        viejo_reg, bt.RUTA_REGISTRO = bt.RUTA_REGISTRO, os.path.join(self.tmp, "CerebroVivo", "instalacion.json")
+        self.addCleanup(setattr, bt, "RUTA_REGISTRO", viejo_reg)
         cl._SIMULACIONES.clear()
         cl._ACTIVO[0] = None
         self.addCleanup(self._restaurar, viejo)
