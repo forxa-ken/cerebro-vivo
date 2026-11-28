@@ -3,8 +3,8 @@
   ".brain/biblioteca/CARTA_EJECUTORA.en.md": "9650e329039ae60833949f2e06ef6371d567c198be5124126a4847027444faba",
   ".brain/biblioteca/CARTA_EJECUTORA.md": "b05e3b9b4a25c10cfeb5301b33afcf4fd848bfccb831cc2b83b18ca81bc44145",
   ".brain/biblioteca/CARTA_META_ARNES.md": "eeecae8e60fe0d8811659e78b083f84cccb0f6af1cada977d68356ee9da59320",
-  ".brain/biblioteca/CEREBRO_VIVO.en.md": "2bccad759af81cf237782efea799bc5e38238a8df15b18b318f8dc472837050a",
-  ".brain/biblioteca/CEREBRO_VIVO.md": "50c13f68035b87bac39621975223102025d882d2269dcddb183cd3ecfeffd502",
+  ".brain/biblioteca/CEREBRO_VIVO.en.md": "551148b926a4d9e6266ddb7a4be606d4ee2d0fc02f1ed06c1471647e37171274",
+  ".brain/biblioteca/CEREBRO_VIVO.md": "bd202cce0c0e9051e22e2746531ae4edb8f1431367db613ed3d28935483e6dcb",
   ".brain/biblioteca/IAS_COLABORATIVAS.en.md": "b72323ce665238d67622130bd54ed7c5ebde3871d8d73c47a30ff6f7f5d6d54a",
   ".brain/biblioteca/IAS_COLABORATIVAS.md": "af323712ee73b8e181348f9b28be4817e096cc30f4ade55f58283b8f36f8cb66",
   ".brain/biblioteca/PLANTILLAS_FABRICA.en.md": "856fa444337f0ba33fa92c4d0fcf86311dddb918038c2fea81d77215f150062f",
@@ -262,5 +262,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.88.0"
+ "version": "1.89.0"
 }
