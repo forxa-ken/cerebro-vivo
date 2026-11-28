@@ -61,3 +61,4 @@
 | 69 (interfaz web) | Web local en tres columnas, selector de carpetas, vista previa de repos y arreglo del cuelgue (spec 097 §16 y spec 098, v1.74.0 a v1.82.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
 | 69 (fase B) | Árbol de archivos de cada proyecto en la web, solo lectura y sin secretos (spec 097 §16, v1.83.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
 | 69 (imágenes) | Ver imágenes y texturas .tga y .blp en el árbol de archivos de la web (v1.84.0 a v1.86.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
+| 69 (desplegar) | «Desplegar todo» y «Replegar todo» en los árboles de la web (v1.87.0): probado por Darwin | 2026-11-28 | archive/hechos.md |

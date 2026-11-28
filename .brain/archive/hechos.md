@@ -198,3 +198,7 @@ Cerrado por orden de Darwin. Hecho en el arnés 1.34.1 a 1.35.3; Darwin decidió
 ## 69 (imágenes) · Ver imágenes y texturas .tga y .blp en el árbol de archivos (v1.84.0 a v1.86.0) — PROBADO
 
 2026-11-28: en «Archivos del proyecto» las imágenes normales (png, jpg, gif, webp, bmp, ico, svg) se ven a la derecha, y las texturas .tga (v1.85) y .blp (v1.86: BLP2 con DXT1/3/5, paleta y BGRA) se convierten a PNG al vuelo, sin librerías. 920 pruebas OK. Darwin las probó y confirma («funcionan las imágenes»). **Límite:** solo BLP2 (el BLP1 antiguo no se convierte); topes de 10 MB por imagen y 4096×4096 píxeles por textura.
+
+## 69 (desplegar) · «Desplegar todo» y «Replegar todo» en los árboles de la web (v1.87.0) — PROBADO
+
+2026-11-28: arriba de cada columna de árbol (índice de Cerebro y, dentro de un proyecto, su memoria y «Archivos del proyecto») hay dos botones para abrir o cerrar todas las carpetas. Como el árbol de archivos se carga carpeta a carpeta, desplegar abre como mucho 200 por pulsación y avisa de pulsar otra vez. 921 pruebas OK; visto en el navegador (Cerebro 10/10, ProMaps 200 de 323 con aviso, replegar a 0). Darwin confirma («funcionan los botones»). **Límite:** en proyectos muy grandes hay que pulsar varias veces para abrirlo todo.
