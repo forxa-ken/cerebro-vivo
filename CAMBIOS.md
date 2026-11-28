@@ -626,3 +626,44 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.90.0 (2026-11-28)
 - **Paquete del instalador para la Release (spec 097 §17, fase 4c).** Nuevo `generar_instalador.py`: crea `cerebro-vivo-instalador.zip` (`instalar_cerebro.bat` con saltos de Windows, `instalar_cerebro.ps1` con BOM y un `LEEME.txt` es/en) y su huella `.sha256`, siempre igual para los mismos archivos, en `../cerebro-vivo-instalador` (fuera de git). No sube nada: enseña la orden `gh release create` para lanzarla solo con orden de Darwin. Prueba nueva en `tests/test_arnes_instalador.py`. La página pública (rama gh-pages) tiene preparado, sin subir, el bloque «En un Windows sin nada» en la vista Instalar.
+
+## 1.91.0 (2026-11-28)
+- Spec 099, fase 2: **modo servidor de la web** (`web.py --servidor`, nuevo `web_servidor.py`). Entrada con Discord (lista de IDs dados de alta), sesión firmada en cookie (HttpOnly, Secure, SameSite), clave de sesión contra peticiones de otras webs, nombre de host y origen exactos, límite de intentos, enlace de entrada de emergencia de un solo uso (plan B si Discord no responde), usuarios con rol `admin` / `usuario` y una carpeta de datos y de proyectos por usuario, de la que no pueden salir. Lista cerrada de acciones por rol; sin GitHub, clonado ni «borrar todo» en el servidor todavía. La web local de siempre no cambia.
+- `web_proyectos.py`: `espacio()` (carpeta de datos y límite por usuario); sin él, todo igual que antes. Textos nuevos es/en. Prueba nueva `test_web_servidor.py`.
+
+## 1.92.0 (2026-11-28)
+- Spec 099, fase 3: `desplegar_servidor.py` (solo en este repo, no llega a los proyectos): pone o actualiza la web del cerebro en el servidor de Hetzner con `--simular` (solo mira), el despliegue real y `--configurar` (guarda los datos de Discord sin mostrar el secreto). Usuario `cerebro` aislado, servicio con límites de memoria y CPU, copia previa de los datos, sube solo los archivos públicos del manifiesto, bloque propio en el Caddyfile con copia y validación antes de recargar. Prueba nueva `test_desplegar_servidor.py`. Todavía sin desplegar.
+
+## 1.93.0 (2026-11-28)
+- Spec 099: la entrada de la web del servidor pasa de **Discord a GitHub** (orden de Darwin: GitHub ya es el sistema de usuarios de la spec 097). Misma GitHub App «Cerebro Vivo», flujo web: solo sirve para saber quién es (ID numérico, que no cambia aunque cambie el nombre); el token se usa una vez y se descarta, sin pedir permisos sobre repositorios. Variables de entorno nuevas `CEREBRO_GITHUB_ID` y `CEREBRO_GITHUB_SECRETO` (sustituyen a las de Discord); `desplegar_servidor.py --configurar` pide el Client ID, el secreto y tu usuario de GitHub y averigua solo el ID. Textos es/en y pruebas actualizadas.
+
+## 1.94.0 (2026-11-28)
+- Spec 099, fase 4: **listar y clonar repositorios de GitHub desde la web del servidor**, solo para el administrador. El token que GitHub entrega al entrar se guarda **solo en memoria**, uno por usuario (nunca en disco, cookie ni dirección), sin token de renovación (a las 8 h se vuelve a entrar) y se olvida al salir. Acciones abiertas: listar, simular clonado, clonar y parar; «borrar», el código de dispositivo y la vista previa siguen cerrados. Todo se clona **dentro de la carpeta del propio usuario**, pida lo que pida el navegador; el hilo del clonado hereda el contexto del que lo pidió y usa su token. `github_login.py`: `AlmacenPorClave` y `guardar_sesion`; `clonar_repos.py`: hilo con contexto; `web.py`, `web_proyectos.py` y `web_servidor.py` ajustados. Pruebas nuevas en `test_web_servidor.py`.
+- Corregido en `desplegar_servidor.py`: miraba si existía el archivo de entorno sin `sudo`, no lo veía (es de root) y un redespliegue **vaciaba** los datos de GitHub ya configurados; ahora lo comprueba con `sudo` (prueba nueva que vigila la orden).
+
+
+## 1.95.0 (2026-11-28)
+- Web del servidor (spec 099): botón **Salir** arriba a la derecha (solo en el servidor; va a `/salir`, que cierra la sesión y olvida el token de GitHub). Texto `web_salir` en español e inglés.
+
+
+## 1.95.1 (2026-11-28)
+- Web (pestana Proyectos > Nube): la ficha de un repositorio de GitHub (nombre, tamaño, privado y explicación) se muestra en la columna del medio, con sus botones Ver y Clonar.
+
+
+## 1.95.2 (2026-11-28)
+- Web (Nube): el botón Clonar de la ficha de un repositorio abre la lista con **solo ese** repositorio marcado (antes marcaba todos).
+
+
+## 1.96.0 (2026-11-28)
+- Spec 100, fase 1: **nombre del dispositivo**. La primera vez que un dispositivo entra a la web (local o servidor) se pide un nombre (propone el del equipo); se ve siempre arriba como «Estás en: NOMBRE» con un botón Cambiar. Se guarda en ese dispositivo, fuera del repositorio (servidor: carpeta de datos del servicio; local: `~/.cerebro-vivo/dispositivo.json`). Acción nueva `poner_dispositivo` (solo administrador en el servidor) y `GET /api/dispositivo`. Textos es/en. Pruebas nuevas `test_dispositivo.py` y en `test_web_servidor.py`.
+- **Arreglo importante:** la v1.95.2 dejaba la web en blanco (un parámetro `sel` chocaba con otra variable y el navegador no leía el JavaScript). Nueva prueba `test_web_js.py` que comprueba la sintaxis del JavaScript de la página con Node.js (se salta si no hay Node).
+
+
+## 1.96.1 (2026-11-28)
+- Arreglo de la fase 1 de la spec 100: en el servidor el nombre del dispositivo era el mismo para todos los navegadores (se guardaba en el servidor). Ahora, en el servidor, cada navegador guarda el suyo (`localStorage`) y `GET /api/dispositivo` avisa con `servidor: true` y no propone el nombre del servidor. En local no cambia (`~/.cerebro-vivo/dispositivo.json`).
+
+## 1.96.2 (2026-11-28)
+- Web: al pulsar «Clonar» en un proyecto de la nube, la lista solo enseña ese repositorio (marcado); el botón «Mostrar todos» vuelve a la lista completa.
+
+## 1.96.3 (2026-11-28)
+- Web del servidor: la carpeta del usuario que guarda los clones («proyectos») ya no se puede añadir como si fuera un proyecto (aviso `web_err_es_contenedor`, es/en), y si una versión anterior la apuntó, no se muestra en «Mis proyectos».

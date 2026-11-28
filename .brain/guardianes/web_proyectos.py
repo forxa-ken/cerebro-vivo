@@ -7,6 +7,8 @@ se comprueba el permiso antes de hacerla y queda anotada (`.brain/web_actividad.
 llega de fuera se convierte en un comando. Lo único que escribe es la lista de proyectos (`.brain/web_proyectos.json`) y la
 actividad; las simulaciones no cambian ningún proyecto. Solo librería estándar."""
 
+import contextlib
+import contextvars
 import datetime
 import importlib.util
 import json
@@ -33,7 +35,8 @@ ACCIONES = {"ver_proyectos": "lectura", "registrar_proyecto": "dueno", "simular_
             "buscar_en_anadir": "dueno", "buscar_en_quitar": "dueno",  # spec 097, fase 3: clonado y borrado de clones
             "github_contenido": "dueno",  # vista previa (solo nombres) de las carpetas de un repositorio de GitHub
             "listar_carpetas": "dueno",  # selector de carpetas dentro de la web: solo lista nombres de carpetas, no cambia nada
-            "simular_borrar_todo": "dueno", "borrar_todo_real": "dueno"}  # spec 097 §17: dejar un ordenador de paso como estaba
+            "simular_borrar_todo": "dueno", "borrar_todo_real": "dueno",  # spec 097 §17: dejar un ordenador de paso como estaba
+            "poner_dispositivo": "dueno"}  # spec 100, fase 1: el nombre de este ordenador (una etiqueta para no confundirse al borrar)
 BORRAR_TODO = {"simular_borrar_todo": "simular_web", "borrar_todo_real": "borrar_web"}  # acción -> función de borrar_todo.py
 TOPE_CARPETAS = 500  # carpetas que se enseñan como máximo en una lista
 GITHUB = {"github_estado": "estado", "github_repos": "repositorios", "github_iniciar": "iniciar", "github_sondear": "sondear",
@@ -50,6 +53,100 @@ TOPE_RUTA = 500
 TOPE_NOMBRE = 60
 TOPE_PENDIENTES = 6000
 TOPE_ACTIVIDAD = 2_000_000  # pasado este tamaño la actividad deja de crecer (no se borra nada)
+
+
+_ESPACIO = contextvars.ContextVar("espacio_web", default=None)  # spec 099: (carpeta de datos, carpeta límite) de quien hace la petición
+
+
+@contextlib.contextmanager
+def espacio(datos, limite):
+    """Modo servidor (spec 099): durante el bloque, la lista de proyectos, la búsqueda y la actividad viven en `datos` (la carpeta de ese
+    usuario) y toda ruta que se registre, se liste o se busque tiene que estar dentro de `limite`. Fuera del bloque, todo como siempre."""
+    marca = _ESPACIO.set((os.path.abspath(datos), os.path.abspath(limite)))
+    try:
+        yield
+    finally:
+        _ESPACIO.reset(marca)
+
+
+def _dir_datos(raiz):
+    e = _ESPACIO.get()
+    return e[0] if e else raiz
+
+
+# ---------------------------------------------------------------- spec 100, fase 1: nombre del dispositivo
+# El nombre es una ETIQUETA para no confundir en qué ordenador se está (no prueba quién es). Vive en este ordenador, fuera del
+# repositorio: en el servidor, en la carpeta de datos del servicio (`CARPETA_DISPOSITIVO`); en local, en `~/.cerebro-vivo/`.
+CARPETA_DISPOSITIVO = None
+ARCHIVO_DISPOSITIVO = "dispositivo.json"
+TOPE_DISPOSITIVO = 40
+
+
+def _ruta_dispositivo():
+    return os.path.join(CARPETA_DISPOSITIVO or os.path.join(os.path.expanduser("~"), ".cerebro-vivo"), ARCHIVO_DISPOSITIVO)
+
+
+def nombre_dispositivo_valido(nombre):
+    """El nombre limpio (sin espacios sobrantes) o None: texto de 1 a 40 caracteres, sin saltos de línea ni caracteres de control."""
+    if not isinstance(nombre, str) or any(ord(c) < 32 or ord(c) == 127 for c in nombre):  # ni saltos de línea ni tabuladores
+        return None
+    limpio = " ".join(nombre.split())  # los espacios repetidos o sobrantes se limpian
+    return limpio if 0 < len(limpio) <= TOPE_DISPOSITIVO else None
+
+
+def leer_dispositivo():
+    """Nombre guardado de este dispositivo, o None si aún no tiene (o el archivo está roto: se pedirá otra vez)."""
+    try:
+        with open(_ruta_dispositivo(), encoding="utf-8") as f:
+            return nombre_dispositivo_valido(json.load(f).get("nombre"))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def propuesta_dispositivo():
+    import socket
+    try:
+        return nombre_dispositivo_valido(socket.gethostname()) or ""
+    except OSError:
+        return ""
+
+
+def guardar_dispositivo(nombre):
+    """(True, nombre) o (False, clave de texto con el motivo). Escribe en un archivo temporal y lo renombra: nunca queda a medias."""
+    limpio = nombre_dispositivo_valido(nombre)
+    if not limpio:
+        return False, "web_disp_err"
+    destino = _ruta_dispositivo()
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        tmp = destino + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"nombre": limpio, "desde": datetime.datetime.now().isoformat(timespec="seconds")}, f, ensure_ascii=False)
+        os.replace(tmp, destino)
+    except OSError:
+        return False, "web_disp_err_guardar"
+    return True, limpio
+
+
+def _dentro_del_limite(ruta):
+    """Sin espacio (modo local) siempre verdadero; con él, solo si `ruta` (ya resuelta) cae dentro de la carpeta del usuario."""
+    e = _ESPACIO.get()
+    if not e:
+        return True
+    base, ruta = _clave(e[1]), _clave(ruta)
+    try:
+        return os.path.commonpath([base, ruta]) == base
+    except ValueError:
+        return False
+
+
+def _es_contenedor(ruta):
+    """Modo servidor: verdadero si la ruta es la carpeta del usuario que guarda sus proyectos (no es un proyecto). En local, siempre falso."""
+    e = _ESPACIO.get()
+    try:
+        return bool(e) and _clave(os.path.abspath(ruta)) == _clave(e[1])
+    except (TypeError, ValueError):
+        return False
 
 
 def permitido(usuario, accion):
@@ -97,6 +194,7 @@ CERROJO_ACTIVIDAD = threading.Lock()
 
 def anotar(raiz, usuario, accion, proyecto, resultado):
     """Una línea JSON por acción: cuándo, quién, qué, sobre qué proyecto y cómo acabó. Nunca rompe la acción si no puede escribir."""
+    raiz = _dir_datos(raiz)
     ruta = os.path.join(raiz, *ARCHIVO_ACTIVIDAD.split("/"))
     try:
         with CERROJO_ACTIVIDAD:  # rotar y escribir no se mezclan entre dos hilos
@@ -122,22 +220,23 @@ def anotar(raiz, usuario, accion, proyecto, resultado):
 def cargar_proyectos(raiz):
     """Lista de {'nombre', 'ruta'} registrados; vacía si no hay archivo o está roto."""
     try:
-        with open(os.path.join(raiz, *ARCHIVO_PROYECTOS.split("/")), encoding="utf-8") as f:
+        with open(os.path.join(_dir_datos(raiz), *ARCHIVO_PROYECTOS.split("/")), encoding="utf-8") as f:
             datos = json.load(f)
         lista = datos.get("proyectos", []) if isinstance(datos, dict) else []
-        return [{"nombre": str(p["nombre"]), "ruta": str(p["ruta"])} for p in lista if isinstance(p, dict) and p.get("nombre") and p.get("ruta")]
+        return [{"nombre": str(p["nombre"]), "ruta": str(p["ruta"])} for p in lista if isinstance(p, dict) and p.get("nombre") and p.get("ruta")
+                and not _es_contenedor(str(p["ruta"]))]  # modo servidor: si se apuntó la carpeta del usuario, no se muestra
     except (OSError, ValueError, KeyError, TypeError):
         return []
 
 
 def _guardar_proyectos(raiz, lista):
-    _atomico(os.path.join(raiz, *ARCHIVO_PROYECTOS.split("/")), json.dumps({"proyectos": lista}, ensure_ascii=False, indent=2) + "\n")
+    _atomico(os.path.join(_dir_datos(raiz), *ARCHIVO_PROYECTOS.split("/")), json.dumps({"proyectos": lista}, ensure_ascii=False, indent=2) + "\n")
 
 
 def cargar_buscar_en(raiz):
     """Carpetas extra donde buscar clones (guardadas por el dueño); vacía si no hay archivo o está roto."""
     try:
-        with open(os.path.join(raiz, *ARCHIVO_BUSCAR_EN.split("/")), encoding="utf-8") as f:
+        with open(os.path.join(_dir_datos(raiz), *ARCHIVO_BUSCAR_EN.split("/")), encoding="utf-8") as f:
             datos = json.load(f)
         lista = datos.get("carpetas", []) if isinstance(datos, dict) else []
         return [c for c in lista if isinstance(c, str) and c][:TOPE_BUSCAR_EN]
@@ -160,12 +259,14 @@ def cambiar_buscar_en(raiz, ruta, quitar=False):
         else:
             if not os.path.isdir(ruta):
                 return False, "web_err_no_existe"
+            if not _dentro_del_limite(ruta):
+                return False, "web_err_ruta"
             if any(_clave(c) == _clave(ruta) for c in lista):
                 return False, "web_err_repetido"
             if len(lista) >= TOPE_BUSCAR_EN:
                 return False, "web_err_datos"
             lista.append(ruta)
-        _atomico(os.path.join(raiz, *ARCHIVO_BUSCAR_EN.split("/")), json.dumps({"carpetas": lista}, ensure_ascii=False, indent=2) + "\n")
+        _atomico(os.path.join(_dir_datos(raiz), *ARCHIVO_BUSCAR_EN.split("/")), json.dumps({"carpetas": lista}, ensure_ascii=False, indent=2) + "\n")
     return True, lista
 
 
@@ -240,6 +341,10 @@ def registrar(raiz, ruta, nombre=None):
         return False, "web_err_no_existe"
     if _clave(ruta) == _clave(raiz):
         return False, "web_err_es_el_repo"
+    if not _dentro_del_limite(ruta):  # modo servidor: solo carpetas de la carpeta del usuario
+        return False, "web_err_ruta"
+    if _es_contenedor(ruta):  # modo servidor: la carpeta del usuario guarda los proyectos, no es uno
+        return False, "web_err_es_contenedor"
     with CERROJO_REGISTRO:
         if _registrado(raiz, ruta):
             return False, "web_err_repetido"
@@ -608,7 +713,7 @@ def lanzar_tarea(raiz, usuario, accion, ruta, datos):
         return 500, {"error": tp("web_err_simulacion") % type(e).__name__}
     job_id = uuid.uuid4().hex[:12]
     with CERROJO_ESTADO:
-        TRABAJOS[job_id] = {"clave": clave, "ruta": ruta, "raiz": raiz, "usuario": usuario, "accion": accion, "estado": "corriendo",
+        TRABAJOS[job_id] = {"clave": clave, "ruta": ruta, "raiz": _dir_datos(raiz), "usuario": usuario, "accion": accion, "estado": "corriendo",
                             "salida": "", "codigo": None, "proc": proc, "grupo": grupo}
     threading.Thread(target=_vigilar, args=(job_id,), daemon=True).start()
     return 200, {"id": job_id}
@@ -640,16 +745,21 @@ CLONADO = {"github_simular_clonado": "simular", "github_clonar": "clonar", "gith
 
 def _github(raiz, usuario, accion, datos=None):
     import github_login as gh  # perezoso: solo se carga si se usa
+    esp = _ESPACIO.get()  # modo servidor (spec 099): todo se clona DENTRO de la carpeta del usuario, elija lo que elija el navegador
     try:
         if accion in CLONADO:
             import clonar_repos as cl
-            res = getattr(cl, CLONADO[accion])(datos if isinstance(datos, dict) else {})
+            datos = dict(datos) if isinstance(datos, dict) else {}
+            if esp:
+                datos["carpeta"] = esp[1]
+            res = getattr(cl, CLONADO[accion])(datos)
         else:
             res = gh.contenido(datos.get("repo"), datos.get("ruta")) if accion == "github_contenido" else getattr(gh, GITHUB[accion])()
             if accion == "github_repos":
                 import clonar_repos as cl
-                res["carpeta"] = cl.carpeta_sugerida()
-                carp, regs, aqui = os.path.realpath(res["carpeta"]), [p["ruta"] for p in cargar_proyectos(raiz)], [os.path.dirname(os.path.abspath(raiz))] + cargar_buscar_en(raiz)
+                res["carpeta"] = esp[1] if esp else cl.carpeta_sugerida()
+                carp, regs = os.path.realpath(res["carpeta"]), [p["ruta"] for p in cargar_proyectos(raiz)]
+                aqui = [] if esp else [os.path.dirname(os.path.abspath(raiz))] + cargar_buscar_en(raiz)  # en el servidor, solo su carpeta
                 loc = cl.estados_locales(res["repos"], carp, regs, aqui)
                 par = cl.carpetas_parecidas(res["repos"], carp, loc, regs, aqui)
                 for r in res["repos"]:  # fase A: dónde está ya cada repositorio en este ordenador (None si no está) y, si no, una carpeta parecida
@@ -710,17 +820,22 @@ def _unidades():
 def listar_carpetas(raiz, ruta=None, unidades=False):
     """Selector de carpetas de la web. Devuelve (ok, dict | clave de error). Solo lee nombres de carpetas; nada se crea ni se cambia.
     Sin ruta válida empieza en la carpeta que contiene este repo; `unidades` lista los discos."""
-    if unidades:
+    e = _ESPACIO.get()
+    if unidades and not e:
         return True, {"ruta": "", "padre": None, "carpetas": [{"nombre": d, "ruta": d} for d in _unidades()[:TOPE_CARPETAS]]}
     if not isinstance(ruta, str) or not ruta.strip() or len(ruta) > TOPE_RUTA or not os.path.isabs(ruta) or not os.path.isdir(ruta):
-        ruta = os.path.dirname(os.path.abspath(raiz))
+        ruta = e[1] if e else os.path.dirname(os.path.abspath(raiz))
     ruta = os.path.abspath(ruta)
+    if e and not _dentro_del_limite(ruta):  # modo servidor: nunca se enseña nada fuera de la carpeta del usuario
+        ruta = e[1]
     try:
         nombres = [n for n in os.listdir(ruta) if not n.startswith((".", "$")) and os.path.isdir(os.path.join(ruta, n))]
     except OSError:
         return False, "web_err_carpeta_sin_acceso"
     nombres.sort(key=str.lower)
     padre = os.path.dirname(ruta)
+    if e and _clave(ruta) == _clave(e[1]):  # en la carpeta del usuario no se sube más arriba
+        padre = ruta
     return True, {"ruta": ruta, "padre": padre if padre != ruta else "", "carpetas": [{"nombre": n, "ruta": os.path.join(ruta, n)} for n in nombres[:TOPE_CARPETAS]],
                   "mas": len(nombres) > TOPE_CARPETAS}
 
@@ -740,6 +855,10 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
         return _github(raiz, usuario, accion, datos)
     if accion in BORRAR_TODO:
         return _borrar_todo(raiz, usuario, accion, datos)
+    if accion == "poner_dispositivo":  # no depende de ningún proyecto
+        ok, res = guardar_dispositivo(datos.get("nombre"))
+        anotar(raiz, usuario, accion, "", "ok" if ok else res)
+        return (200, {"nombre": res}) if ok else (400, {"error": tp(res)})
     if not es_repo_arnes(raiz):
         return 409, {"error": tp("web_err_no_repo")}
     try:

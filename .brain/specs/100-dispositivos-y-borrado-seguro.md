@@ -1,6 +1,6 @@
 # Spec 100: dispositivos con nombre y borrado que no puede hacer daño
 
-- **Estado:** APROBADA por Darwin (2026-11-28), incluidos los 30 días de papelera. No hay código; cada fase se aprueba aparte.
+- **Estado:** **PAUSADA por Darwin el 2026-11-28**: sustituida por la spec 101 (GitHub guarda, el servidor solo trabaja de paso; sin dispositivos ni papelera). Fase 1 hecha y desplegada (v1.96.1); fases 2 a 5 no se hacen. Antes: APROBADA (2026-11-28), incluidos los 30 días de papelera.
 - **Fecha:** 2026-11-28
 - **Se apoya en:** spec 097 (clonar y borrar repositorios desde la web), spec 099 (web en el servidor), spec 090 (acciones de lista cerrada).
 - **Origen:** Darwin (2026-11-28), probando la web del servidor: «hay que identificar los dispositivos donde está clonado cada repositorio, para evitar borrar por error uno que no se debe». Propuso el modelo de Netflix (poner nombre al dispositivo la primera vez). Se acordó, además, que borrar no pueda hacer daño aunque haya error.

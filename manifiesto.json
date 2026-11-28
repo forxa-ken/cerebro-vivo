@@ -24,7 +24,7 @@
   ".brain/biblioteca/kit-arranque/README.en.md": "1d1aeeb8fcb9be2ac86ca596384a9876e5356d5ee5eb2747c2f5e03c37839d53",
   ".brain/biblioteca/kit-arranque/README.md": "79bfbdfab626c8688c94a5abd3557a271e6a4845fd6d870b35398003e495f232",
   ".brain/biblioteca/kit-arranque/ajustes_neutros.json": "eba75ea40356810232e2d84f3a6b142816cc2524eedad7c71bcacbd0d08fe6aa",
-  ".brain/biblioteca/kit-arranque/instalar.py": "2e2e16917480c3f591cbaba3a437366ac6c5608f4ad90161dccfc5e11e136957",
+  ".brain/biblioteca/kit-arranque/instalar.py": "03db6a1341ed920265d79497f020344ffcde19bedc2b9588e6c6111bd6b4ee50",
   ".brain/biblioteca/kit-arranque/instalar_gui.py": "7d9cb4b4c26d93afc996138b4d6c93bc29f33228dc7f6e1761859087cf49cce0",
   ".brain/biblioteca/kit-arranque/plantillas/constitution.en.md": "ae08b139c70261b465643e0fcb087572fa924feb9d48b2e6ca69538f0a347b6c",
   ".brain/biblioteca/kit-arranque/plantillas/constitution.md": "f07c33e32ea6057ae4ac707e6d47c55560f4d8278f524d822509d34214f62fd3",
@@ -60,13 +60,13 @@
   ".brain/guardianes/buscar.py": "51b5d23a1598161133020a85a2e6383b07f556f2b3e8ddfc01f29400f93fcf82",
   ".brain/guardianes/cerrar.py": "5e2b32ebea7a7a4867bcc5d0bf77bb8a77e0c199ea35bdc99abd794fe83a0c7d",
   ".brain/guardianes/cierre.py": "ccd8babd1af6f4ee7d66392feccd9dc856774de0b56270f23fc11e5d22bad339",
-  ".brain/guardianes/clonar_repos.py": "ab589ed6fb4fafe9837f4e73465ef35cfc6dd74edd03a3167350d51f4ef0c62a",
+  ".brain/guardianes/clonar_repos.py": "1d0552618bc8aaaa1434aebb568b7668617b57d9d9ca61ab144229e6f22ff9f0",
   ".brain/guardianes/colabora.py": "7cdd425cfe250de135ae44ecb6899a4b451526be61a0496c597f320d93811bd5",
   ".brain/guardianes/diagramas.py": "787ac96805c29a15cca22b4a18043b5961371e6b76f8eb247b3ad1803ace376b",
   ".brain/guardianes/diapositivas.py": "415afda3d778fdc8d4e680b1f348fe23435d03e460014b5f36026fc84eed777a",
   ".brain/guardianes/eventos_chat.py": "441c3908a6eefacb423a5ecf0e677da9c2435beeb0b647ba2a82a6fd7ce6864e",
   ".brain/guardianes/fabrica.py": "f2797803dc77d38f0be0b0dddbb1aeabc6f4dc08ac08bb8cb225b066ac2a12bd",
-  ".brain/guardianes/github_login.py": "23f2dd0a3de598b8e0ce3ca86707e7e45597ecfde75364595cb143b2bb673964",
+  ".brain/guardianes/github_login.py": "a11c8faaaea012f587da4cb93bc81ce4632cc4bb43303b6cecf98e1c018415b3",
   ".brain/guardianes/guardar_traspaso.py": "4ce4359519f95863711aad34f074360bb902f1efc8c4c2f9f4cfd277e312eb0f",
   ".brain/guardianes/hermanos.py": "9a05cdf6f2f72f235a86a38f2ea5f3c9c6408c0760ea545c505ba1315e7ff4ab",
   ".brain/guardianes/hitos.py": "aa19d428a412e682812e41981d9096022cbe9e0a02a0a39b5e2caeba543403d4",
@@ -84,9 +84,10 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "deadb8bc3977756cb4a13acac997643c94b126bf7809cb9d750fa7fe47029c40",
-  ".brain/guardianes/web.py": "336d2dc5b7d22bfce6bfa0659210c5a4a9ce3470af5fcbe75fd1a6e18d404a76",
-  ".brain/guardianes/web_proyectos.py": "d5848242656da8f7d2071c8126cda67c7649d6c7a74e5dc3b41405251f634137",
+  ".brain/guardianes/textos.py": "0b9a69ab9b7bd2b7e5def39823ef8045b2468fa0b5f17c3311ef5606ccfb18ad",
+  ".brain/guardianes/web.py": "b1c506a272144c6c65829ac13b9db7b9780e9c65c1aedb7abd2257c950b46371",
+  ".brain/guardianes/web_proyectos.py": "8ae3b293a6ef4d2094723a129959b96e1bcbdf4e0705f63f5025b27743903535",
+  ".brain/guardianes/web_servidor.py": "31e2afeb2cb04cd26e3f92edc84cb4e0a4ae99185a2d33102e399a0b757b6a7f",
   ".brain/pruebas/_plantilla.en.md": "06242a2a2b21091835e2922a523aa29b97bbd6afa4fe5603a6b35d2a3bf2ae92",
   ".brain/pruebas/_plantilla.md": "14e3cf8def6296e9ebd45f79aba9385c555ba1550ee4b3eedd989d86c9ea8073",
   ".brain/specs/_template.en.md": "4480e72e09727c9b5afeadd2122257f94e03d56fd11b10ce044d2ec6fd538108",
@@ -183,8 +184,10 @@
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
   "tests/test_clonar_repos.py": "2f3f8e9fba145f5cd908ec471c4b13f434849af0105072f53bec586ab310e2f3",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
+  "tests/test_desplegar_servidor.py": "82980d649126be95d060645a4ea6df713698b64516d0611c69dfc44a34421d90",
   "tests/test_diagramas.py": "eb53251c9ddbaad2228a07135706d3eb3122c0c09999e99076feff6bcf1b2f13",
   "tests/test_diapositivas.py": "d7a21b88370174a2d9cb1323dd274d27520c635b201e73b736479657d8a94c8e",
+  "tests/test_dispositivo.py": "851fca039fbb79364877f050b4f4d0019c3fb54677207919234d7076de45df51",
   "tests/test_ediciones_en.py": "adda46cb9f601739aa371bc2c48a5570c64544baa0f90a15f954ad374065329f",
   "tests/test_estado_local.py": "b5fa30b200653c96b2e2bb1f1a7ae62d1dbc70a834b2fc34e0a3fec95d569460",
   "tests/test_eventos_chat.py": "c67c41772902feaa452de0d85e5a6a5be880ee6e4278ae1a4fa5b2fe03ceecd3",
@@ -214,7 +217,9 @@
   "tests/test_textos.py": "7b2d157fbe7151bc67e5f09e8accb3181009a25d4711bd895e98f762e1e51045",
   "tests/test_traspaso_in_out.py": "6a07aa53d2cb88cf3f2ceb1381ca5af2c7641d7f13a5a69c4fe600e1d7f0d335",
   "tests/test_web.py": "c63f5540c16d4c6b6b6674e85f44b0403c8b68ed3d2688f45c7173a7b256d611",
-  "tests/test_web_proyectos.py": "2fea7aeee3d9f95cd6947b475aa36580f9462495edc997790d655cfea3e17877"
+  "tests/test_web_js.py": "7f1283e25cd72e96484059936fa54e2b73e9edba80dcd2006a63a433dca83f8e",
+  "tests/test_web_proyectos.py": "2fea7aeee3d9f95cd6947b475aa36580f9462495edc997790d655cfea3e17877",
+  "tests/test_web_servidor.py": "e1cf33c90e346920569be9487c9729a4192f1ec9bfd64bc8eb39a06639cde705"
  },
  "pruebas": [
   "tests.test_arranque",
@@ -241,6 +246,8 @@
   "tests.test_auditor",
   "tests.test_web",
   "tests.test_web_proyectos",
+  "tests.test_web_servidor",
+  "tests.test_desplegar_servidor",
   "tests.test_github_login",
   "tests.test_clonar_repos",
   "tests.test_borrar_clones"
@@ -262,5 +269,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.90.0"
+ "version": "1.96.3"
 }

@@ -8,6 +8,7 @@ dirección la construye el servidor. El token viaja a git por variables de entor
 el `origin`). Del contenido clonado no se ejecuta nada (sin hooks, sin submódulos, sin LFS, sin fsmonitor). Solo librería estándar."""
 
 import base64
+import contextvars
 import difflib
 import os
 import re
@@ -237,7 +238,8 @@ def clonar(datos):
         _TRABAJOS[ident] = trabajo
         _ACTIVO[0] = ident
         _SIMULACIONES.pop(clave, None)   # una simulación autoriza un solo clonado
-    hilo = threading.Thread(target=_correr, args=(trabajo,), daemon=True)
+    # el hilo hereda el contexto de quien lo pidió: en modo servidor así usa el token de ESE usuario y ningún otro
+    hilo = threading.Thread(target=contextvars.copy_context().run, args=(_correr, trabajo), daemon=True)
     trabajo["hilo"] = hilo
     hilo.start()
     return {"id": ident}

@@ -33,6 +33,7 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 sys.path.insert(0, AQUI)
 import buscar as _buscar  # noqa: E402
 import web_proyectos as _capa  # noqa: E402
+import web_servidor as _serv  # noqa: E402
 from textos import TEXTOS, idioma, tp  # noqa: E402
 
 TOPE_DOC = 1_000_000          # un documento más grande no se sirve
@@ -458,7 +459,7 @@ aside input[type=search]{margin:0 0 8px}aside strong{display:block;margin:6px 0}
 .md table{border-collapse:collapse;margin:10px 0;display:block;overflow:auto}.md th,.md td{border:1px solid var(--b);padding:5px 9px;text-align:left;vertical-align:top}
 .md th{background:var(--f)}.md hr{border:0;border-top:1px solid var(--b);margin:16px 0}.md a{color:var(--a)}
 </style></head><body>
-<header><h1>Cerebro Vivo</h1><span class="m" id="ro"></span></header>
+<header><h1>Cerebro Vivo</h1><span class="m" id="ro"></span><span id="dev" style="margin-left:auto"></span><!--SALIR--></header>
 <div id="modos"><nav id="pri"></nav></div><div id="franja"></div>
 <main class="cerebro"><aside id="ind"></aside><aside id="lado"></aside><section id="cuerpo"></section></main>
 <script>
@@ -659,9 +660,9 @@ async function nube(ind){ind.appendChild(enlace(T.web_gh_clonar,github));const l
  const fuera=d.repos.filter(r=>!r.local&&!r.fork&&!r.archivado);
  fuera.forEach(r=>{const a=enlace(r.nombre.split('/')[1],()=>fichaNube(r));a.className='pr';a.dataset.ruta=r.nombre;a.title=r.nombre;lista.appendChild(a)});
  if(!fuera.length)lista.appendChild(el('div',T.web_nube_vacia)).className='m'}
-function fichaNube(r){PROY=null;P='';limpia($('lado'));marcaProy(r.nombre);const c=$('cuerpo');limpia(c);
- const s=el('pre');s.textContent=[r.nombre,'',tam(r.kb)+(r.privado?' \u00b7 '+T.web_gh_privado:''),'',T.web_nube_sin_clon].join('\\n');
- c.appendChild(el('button',T.web_prev_ver,()=>previa(r.nombre)));c.appendChild(el('button',T.web_gh_clonar,github));c.appendChild(s)}
+function fichaNube(r){PROY=null;P='';const l=$('lado');limpia(l);marcaProy(r.nombre);const c=$('cuerpo');limpia(c);
+ const s=el('pre');s.style.whiteSpace='pre-wrap';s.textContent=[r.nombre,'',tam(r.kb)+(r.privado?' \u00b7 '+T.web_gh_privado:''),'',T.web_nube_sin_clon].join('\\n');
+ l.appendChild(el('button',T.web_prev_ver,()=>previa(r.nombre)));l.appendChild(el('button',T.web_gh_clonar,()=>github(r.nombre)));l.appendChild(s)}
 async function ghLocales(gh){gh.textContent=T.web_cargando;let e;try{e=await (await api('/api/github/estado')).json()}catch(x){gh.textContent=x.message;return}
  if(!e.sesion){gh.textContent='';gh.appendChild(enlace(T.web_proy_gh_entrar,github));return}
  let d;try{d=await (await api('/api/github/repos')).json()}catch(x){gh.textContent=x.message;return}
@@ -672,7 +673,7 @@ async function ghLocales(gh){gh.textContent=T.web_cargando;let e;try{e=await (aw
   a.title=r.local;gh.appendChild(conVer(a,r))});
  if(!n)gh.appendChild(el('div',T.web_proy_gh_ninguno)).className='m'}
 function tam(kb){return kb>=1048576?(kb/1048576).toFixed(1)+' GB':(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')}
-async function github(){pre(T.web_cargando);let e;try{e=await (await api('/api/github/estado')).json()}catch(x){pre(x.message);return}
+async function github(elegido){pre(T.web_cargando);let e;try{e=await (await api('/api/github/estado')).json()}catch(x){pre(x.message);return}
  const c=$('cuerpo');limpia(c);c.appendChild(el('div',T['web_gh_almacen_'+e.almacen]||''));
  if(!e.sesion){const s=el('pre');c.appendChild(el('button',T.web_gh_entrar,()=>ghEntrar(c,s)));
   if(e.en_curso){c.appendChild(el('button',T.web_gh_comprobar,()=>{limpia(s);const m=el('div',T.web_gh_esperando);s.appendChild(m);ghEsperar(m,1)}))}c.appendChild(s);return}
@@ -680,16 +681,17 @@ async function github(){pre(T.web_cargando);let e;try{e=await (await api('/api/g
  c.appendChild(el('button',T.web_gh_actualizar,github));const s=el('div');c.appendChild(s);s.textContent=T.web_cargando;
  let d;try{d=await (await api('/api/github/repos')).json()}catch(x){if(x.message===T.web_gh_err_sesion){github()}else s.textContent=x.message;return}
  limpia(s);s.appendChild(el('p',T.web_gh_hola+' '+d.usuario));const lista=el('div'),tot=el('p');let ocultos=false;
- const fila=[];d.repos.forEach(r=>{const l=el('label');l.style.display='block';const k=document.createElement('input');k.type='checkbox';k.checked=r.marcado;k.onchange=sumar;
+ const fila=[];d.repos.forEach(r=>{const l=el('label');l.style.display='block';const k=document.createElement('input');k.type='checkbox';k.checked=typeof elegido==='string'?r.nombre===elegido:r.marcado;k.onchange=sumar;
   l.appendChild(k);l.appendChild(document.createTextNode(' '+r.nombre+' · '+tam(r.kb)+(r.privado?' · '+T.web_gh_privado:'')+(r.fork?' · '+T.web_gh_fork:'')+(r.archivado?' · '+T.web_gh_archivado:'')));
   const est=el('span',' · '+(r.local?T.web_gh_local_si.replace('PP',r.local)+(r.sin_arnes?' · '+T.web_gh_sin_arnes:''):T.web_gh_local_no+(r.parecida?' · '+T.web_gh_parecida.replace('PP',r.parecida):'')));est.style.color=r.local?'var(--a)':'';est.style.opacity=r.local?'1':'.65';l.appendChild(est);
   const vb=el('button',T.web_prev_ver,e=>{e.preventDefault();previa(r.nombre)});vb.style.marginLeft='10px';vb.style.padding='1px 10px';l.appendChild(vb);
   fila.push({r:r,k:k,l:l});lista.appendChild(l)});
- let filtro='';const vis=f=>(!(f.r.fork||f.r.archivado)||ocultos)&&(filtro===''||(filtro==='si')===!!f.r.local);
+ let filtro='',solo=typeof elegido==='string';const vis=f=>(!solo||f.r.nombre===elegido)&&(!(f.r.fork||f.r.archivado)||ocultos||f.r.nombre===elegido)&&(filtro===''||(filtro==='si')===!!f.r.local);
  function sumar(){let n=0,kb=0;fila.forEach(f=>{const v=vis(f);f.l.style.display=v?'block':'none';if(f.k.checked&&v){n++;kb+=f.r.kb}});tot.textContent=T.web_gh_total.replace('%%d',n).replace('%%s',tam(kb))}
  const todo=el('input');todo.type='checkbox';todo.onchange=()=>{fila.forEach(f=>{if(vis(f))f.k.checked=todo.checked});sumar()};
  const tl=el('label');tl.appendChild(todo);tl.appendChild(document.createTextNode(' '+T.web_gh_marcar_todo));tl.style.marginRight='12px';
  const fs=el('select');[['',T.web_gh_filtro_todos],['si',T.web_gh_filtro_si],['no',T.web_gh_filtro_no]].forEach(x=>{const o=el('option',x[1]);o.value=x[0];fs.appendChild(o)});fs.style.width='auto';fs.onchange=()=>{filtro=fs.value;todo.checked=false;sumar()};
+ if(solo){const vt=el('button',T.web_gh_filtro_todos,()=>{solo=false;vt.remove();fila.forEach(f=>{f.k.checked=f.r.nombre===elegido});todo.checked=false;sumar()});s.appendChild(vt)}  // venía de «Clonar» en un proyecto: solo ese, con salida a la lista
  s.appendChild(tl);s.appendChild(fs);s.appendChild(el('button',T.web_gh_ver_ocultos,()=>{ocultos=!ocultos;todo.checked=false;sumar()}));s.appendChild(tot);
  if(!d.repos.length)s.appendChild(el('p',T.web_gh_sin_repos));if(d.cortado)s.appendChild(el('p',T.web_gh_cortado));s.appendChild(lista);
  if(d.instalaciones.some(i=>i.seleccion!=='all')||!d.repos.length){s.appendChild(el('p',T.web_gh_solo_algunos));
@@ -734,8 +736,23 @@ async function ghEsperar(m,espera){
  for(;;){await new Promise(r=>setTimeout(r,espera*1000));if(!document.body.contains(m))return;let j;try{j=await post('github_sondear',{})}catch(x){m.textContent=x.message;return}
   if(j.estado==='pendiente'){espera=j.espera||espera;continue}
   if(j.estado==='ok'){github();return}m.textContent=T['web_gh_'+j.estado]||T.web_error;return}}
+async function dispositivo(){let d;try{d=await (await api('/api/dispositivo')).json()}catch(e){return}
+ if(d.servidor){let n=null;try{n=localStorage.getItem('cv_dispositivo')}catch(e){}d.nombre=n||null}  // en el servidor el nombre es de cada navegador, no del servidor
+ const v=$('dev');limpia(v);if(!d.nombre){pedirNombre(d);return}
+ v.appendChild(document.createTextNode(T.web_disp_en+' '));v.appendChild(el('b',d.nombre));
+ const b=el('button',T.web_disp_cambiar,()=>pedirNombre(d));b.style.cssText='margin:0 10px 0 8px;padding:1px 10px';v.appendChild(b)}
+function pedirNombre(d){const f=el('div');f.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50';
+ const c=el('div');c.style.cssText='background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:22px;max-width:460px;width:90%%';
+ c.appendChild(el('h2',T.web_disp_titulo));c.appendChild(el('p',T.web_disp_ayuda));
+ const i=el('input');i.value=d.nombre||d.propuesta||'';i.maxLength=40;c.appendChild(i);const m=el('div');m.className='m';
+ const g=el('button',T.web_disp_guardar,async()=>{try{
+  if(d.servidor){const n=i.value.trim();if(!n||n.length>40)throw new Error(T.web_error);localStorage.setItem('cv_dispositivo',n)}
+  else await post('poner_dispositivo',{nombre:i.value});f.remove();dispositivo()}catch(x){m.textContent=x.message}});
+ i.onkeydown=e=>{if(e.key==='Enter')g.click()};c.appendChild(g);
+ if(d.nombre)c.appendChild(el('button',T.web_disp_cancelar,()=>f.remove()));  // la primera vez no se puede cerrar sin nombre
+ c.appendChild(m);f.appendChild(c);document.body.appendChild(f);i.focus();i.select()}
 (async()=>{try{T=await (await api('/api/textos')).json()}catch(e){document.body.textContent='?';return}
- $('ro').textContent=T.web_modo;
+ $('ro').textContent=T.web_modo;dispositivo();
  [['cerebro',T.web_pest_cerebro],['proyectos',T.web_proyectos]].forEach(x=>{const b=el('button',x[1],()=>pestana(x[0]));b.dataset.id=x[0];$('pri').appendChild(b)});
  pestana('cerebro')})();
 </script></body></html>
@@ -748,10 +765,14 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):  # sin ruido en la terminal
         pass
 
-    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8", descarga=False):
+    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8", descarga=False, extra=()):
         datos = cuerpo.encode("utf-8") if isinstance(cuerpo, str) else cuerpo
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
+        for k, v in extra:  # cabeceras añadidas (cookies, Location)
+            self.send_header(k, v)
+        if getattr(self.server, "config", None) and self.server.config.seguro:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         if descarga:  # abierta directamente en el navegador, se descarga: nunca se pinta como página de esta web
             self.send_header("Content-Disposition", "attachment")
         self.send_header("Content-Length", str(len(datos)))
@@ -775,11 +796,102 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         puerto = self.server.server_address[1]
         return origen in {"http://%s:%d" % (h, puerto) for h in HOSTS}  # comparación literal: sin ruta, usuario ni consulta
 
+    # ---------- modo servidor (spec 099) ----------
+
+    def _ip(self):
+        """Dirección del visitante: la última que anotó Caddy (el servidor solo escucha en 127.0.0.1, detrás de él)."""
+        return (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[-1].strip()
+
+    def _sesion_servidor(self):
+        """(id, rol, token) de la sesión de la cookie, o None."""
+        cfg = self.server.config
+        token = _serv.leer_cookie(self.headers.get("Cookie"), _serv.COOKIE)
+        s = _serv.sesion_valida(cfg, token)
+        return (s[0], s[1], token) if s else None
+
+    def _empezar_sesion(self, ident, respuesta=None):
+        cfg = self.server.config
+        if respuesta and _serv.rol_de(cfg, ident) == "admin":  # solo el administrador lista y clona: su token de GitHub vive en memoria
+            import github_login as _gh
+            with _capa.espacio(*_serv.espacio_de(cfg, ident)):
+                _gh.guardar_sesion(respuesta)
+        token = _serv.nueva_sesion(cfg, ident)
+        extra = [("Set-Cookie", _serv.cookie(_serv.COOKIE, token, cfg, _serv.VIDA_SESION)),
+                 ("Set-Cookie", _serv.cookie(_serv.COOKIE_ESTADO, "", cfg, 0)),
+                 ("Location", "/?k=" + _serv.csrf(cfg, token))]
+        _capa.anotar(_serv.espacio_de(cfg, ident)[0], {"nombre": ident, "rol": "?"}, "entrar", "", "ok")
+        return self._responder(302, "", extra=extra)
+
+    def _get_servidor(self, url, consulta):
+        cfg, lim = self.server.config, self.server.limitador
+        if (self.headers.get("Host") or "").lower() != cfg.host:  # solo el nombre propio de la web
+            return self._responder(403, "403")
+        p, ip = url.path, self._ip()
+        arg = lambda n: (consulta.get(n) or [""])[0]  # noqa: E731
+        if p == "/login":
+            if lim.bloqueado(ip):
+                return self._responder(429, _serv.pagina_mensaje("serv_demasiados"), "text/html; charset=utf-8")
+            valor, firmado = _serv.nuevo_estado(cfg)
+            return self._responder(302, "", extra=[("Set-Cookie", _serv.cookie(_serv.COOKIE_ESTADO, firmado, cfg, _serv.VIDA_ESTADO)),
+                                                   ("Location", _serv.url_github(cfg, valor))])
+        if p in ("/callback", "/entrar"):
+            if lim.bloqueado(ip):
+                return self._responder(429, _serv.pagina_mensaje("serv_demasiados"), "text/html; charset=utf-8")
+            ident, respuesta = None, None
+            if p == "/entrar":  # plan B: enlace de un solo uso pedido por SSH
+                ident = _serv.validar_enlace(cfg, arg("t"), self.server.gastados)
+                malo = "serv_enlace_malo"
+            else:
+                malo = "serv_github_falla"
+                if _serv.estado_valido(cfg, _serv.leer_cookie(self.headers.get("Cookie"), _serv.COOKIE_ESTADO), arg("state")):
+                    quien = _serv.intercambiar_github(cfg, arg("code"))
+                    if quien and _serv.rol_de(cfg, quien["id"]):
+                        ident, respuesta = quien["id"], quien.get("respuesta")
+                    elif quien:
+                        lim.fallo(ip)
+                        return self._responder(403, _serv.pagina_mensaje("serv_sin_acceso"), "text/html; charset=utf-8")
+            if not ident:
+                lim.fallo(ip)
+                return self._responder(400, _serv.pagina_mensaje(malo), "text/html; charset=utf-8")
+            return self._empezar_sesion(ident, respuesta)
+        if p == "/salir":
+            s = self._sesion_servidor()
+            if s:  # al salir también se olvida el token de GitHub de esa persona
+                import github_login as _gh
+                with _capa.espacio(*_serv.espacio_de(cfg, s[0])):
+                    _gh.salir()
+            return self._responder(302, "", extra=[("Set-Cookie", _serv.cookie(_serv.COOKIE, "", cfg, 0)), ("Location", "/")])
+        s = self._sesion_servidor()
+        if not s:
+            if p == "/":
+                return self._responder(200, _serv.pagina_entrada(), "text/html; charset=utf-8")
+            return self._responder(401, "401")
+        ident, rol, token = s
+        k = self.headers.get("X-Clave") or arg("k")
+        if p == "/" and not _serv.csrf_valido(cfg, token, k):  # sesión buena pero sin la clave en la dirección: se la ponemos
+            return self._responder(302, "", extra=[("Location", "/?k=" + _serv.csrf(cfg, token))])
+        if not _serv.csrf_valido(cfg, token, k):
+            return self._responder(403, "403")
+        sin_p = not arg("p")
+        # lo que mira la memoria del propio repositorio, o gasta GitHub (aún sin inicio de sesión por usuario), solo para el administrador / nadie
+        if (rol != "admin" and sin_p and p in ("/api/estado", "/api/lista", "/api/doc", "/api/buscar")) or \
+                (p == "/api/medir" and rol != "admin") or (p.startswith("/api/github/") and rol != "admin") or \
+                (p == "/api/token" and not _serv.accion_permitida(rol, arg("a"))):
+            return self._responder(404, "404")
+        datos, proyectos = _serv.espacio_de(cfg, ident)
+        with _capa.espacio(datos, proyectos):
+            return self._servir_get(url, consulta, {"nombre": ident, "rol": "dueno"}, rol)
+
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         consulta = urllib.parse.parse_qs(url.query)
+        if getattr(self.server, "config", None):
+            return self._get_servidor(url, consulta)
         if not self._autorizado(consulta):
             return self._responder(403, "403")
+        return self._servir_get(url, consulta, _capa.USUARIO_LOCAL, None)
+
+    def _servir_get(self, url, consulta, usuario, rol_servidor):
         raiz, p = self.server.raiz, url.path
         arg = lambda n: (consulta.get(n) or [""])[0]  # noqa: E731
         try:
@@ -796,11 +908,18 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 res = None if base is None else (arbol_carpeta(base, arg("d")) if p == "/api/arbol" else leer_archivo(base, arg("r")))
                 return self._responder(404, "404") if res is None else self._responder(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/":
-                return self._responder(200, PAGINA % {"lang": idioma()}, "text/html; charset=utf-8")
+                pagina = PAGINA % {"lang": idioma()}
+                # solo en el servidor hay sesión que cerrar: botón arriba a la derecha (va a /salir, que borra la cookie y el token de GitHub)
+                boton = '<a href="/salir" style="padding:6px 14px;border:1px solid var(--b);border-radius:6px;color:inherit;text-decoration:none;background:var(--c)">%s</a>' % tp("web_salir") if getattr(self.server, "config", None) else ""
+                return self._responder(200, pagina.replace("<!--SALIR-->", boton), "text/html; charset=utf-8")
             if p == "/api/textos":
                 return self._responder(200, json.dumps(textos_web(), ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/estado":
                 return self._responder(200, json.dumps(estado(raiz), ensure_ascii=False), "application/json; charset=utf-8")
+            if p == "/api/dispositivo":  # spec 100: cómo se llama este ordenador (None si aún no se le puso nombre) y qué se propone
+                return self._responder(200, json.dumps({"servidor": bool(getattr(self.server, "config", None)), "nombre": _capa.leer_dispositivo(),
+                                                        "propuesta": "" if getattr(self.server, "config", None) else _capa.propuesta_dispositivo()}, ensure_ascii=False),
+                                       "application/json; charset=utf-8")
             if p == "/api/lista":
                 l = lista_titulos(raiz, arg("c")) if arg("t") else lista(raiz, arg("c"))
                 return self._responder(404, "404") if l is None else self._responder(200, json.dumps(l), "application/json; charset=utf-8")
@@ -812,10 +931,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 res = [r for r in _buscar.buscar(raiz, arg("q")[:200], 15) if ruta_segura(raiz, r["archivo"])]  # un enlace que salga de .brain/ no se muestra
                 return self._responder(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/proyectos":
-                codigo, res = _capa.ejecutar(raiz, _capa.USUARIO_LOCAL, "ver_proyectos")
+                codigo, res = _capa.ejecutar(raiz, usuario, "ver_proyectos")
                 return self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             if p in ("/api/github/estado", "/api/github/repos"):  # spec 097, fase 2: solo mirar; el token de GitHub nunca sale del servidor
-                codigo, res = _capa.ejecutar(raiz, _capa.USUARIO_LOCAL, "github_" + p.rsplit("/", 1)[1])
+                codigo, res = _capa.ejecutar(raiz, usuario, "github_" + p.rsplit("/", 1)[1])
                 return self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/github/clonado":  # spec 097, fase 3: cómo va el clonado (solo mirar)
                 e = _capa.estado_clonado(arg("id"))
@@ -843,7 +962,16 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         if url.path != "/api/accion":
             return self._no_permitido()
         origen = self.headers.get("Origin")
-        if not self._autorizado({}) or (origen is not None and not self._origen_propio(origen)):
+        servidor = getattr(self.server, "config", None)
+        sesion = None
+        if servidor:  # modo servidor: sesión (cookie) + clave de la sesión en cabecera + origen exacto de esta web + nombre de host propio
+            sesion = self._sesion_servidor()
+            ok = bool(sesion) and (self.headers.get("Host") or "").lower() == servidor.host \
+                and _serv.csrf_valido(servidor, sesion[2], self.headers.get("X-Clave")) \
+                and (origen is None or origen == servidor.url_base)
+            if not ok:
+                return self._responder(403, "403")
+        elif not self._autorizado({}) or (origen is not None and not self._origen_propio(origen)):
             return self._responder(403, "403")  # la clave solo vale en la cabecera, y el origen, si viene, ha de ser esta misma web (esquema, host y puerto)
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self._responder(415, "415")
@@ -856,16 +984,34 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self._responder(400, "400")
         if not self.server.gastar_token(datos.get("token"), datos["accion"]):
             return self._responder(403, "403")
-        codigo, res = _capa.ejecutar(self.server.raiz, _capa.USUARIO_LOCAL, datos["accion"], datos.get("ruta"), datos)
+        if servidor:
+            ident, rol, _t = sesion
+            if not _serv.accion_permitida(rol, datos["accion"]):  # lista cerrada por rol, antes de la de la capa de reglas
+                _capa.anotar(_serv.espacio_de(servidor, ident)[0], {"nombre": ident, "rol": rol}, datos["accion"], "", "denegado")
+                return self._responder(403, json.dumps({"error": tp("web_err_permiso")}), "application/json; charset=utf-8")
+            carpeta, limite = _serv.espacio_de(servidor, ident)
+            with _capa.espacio(carpeta, limite):
+                codigo, res = _capa.ejecutar(self.server.raiz, {"nombre": ident, "rol": "dueno"}, datos["accion"], datos.get("ruta"), datos)
+        else:
+            codigo, res = _capa.ejecutar(self.server.raiz, _capa.USUARIO_LOCAL, datos["accion"], datos.get("ruta"), datos)
         self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
 
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _no_permitido
 
 
-def crear(raiz=RAIZ, puerto=0):
-    """Servidor ligado solo a 127.0.0.1 (no arranca el bucle). Devuelve (servidor, clave)."""
+def crear(raiz=RAIZ, puerto=0, config=None):
+    """Servidor ligado solo a 127.0.0.1 (no arranca el bucle). Devuelve (servidor, clave).
+    Con `config` (spec 099) funciona en modo servidor: detrás de Caddy, con entrada por GitHub y una carpeta por usuario."""
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", puerto), Manejador)
     srv.raiz = raiz
+    srv.config = config
+    _capa.CARPETA_DISPOSITIVO = config.datos if config else None  # spec 100: en el servidor, el nombre vive en la carpeta de datos del servicio
+    if config:  # modo servidor: un token de GitHub por usuario, en memoria; sin usuario (modo local) todo sigue igual
+        import github_login as _gh
+        if not isinstance(_gh.ALMACEN, _gh.AlmacenPorClave):
+            _gh.ALMACEN = _gh.AlmacenPorClave(lambda: (_capa._ESPACIO.get() or (None,))[0], _gh.ALMACEN)
+    srv.gastados = _serv.Gastados()
+    srv.limitador = _serv.Limitador()
     srv.clave = secrets.token_urlsafe(16)
     srv.tokens = {}
     srv.cerrojo = threading.Lock()
@@ -904,6 +1050,21 @@ def main(argv=None):
         except (IndexError, ValueError):
             print(tp("web_uso"))
             return 1
+    if "--servidor" in args:  # spec 099: sin navegador, sin clave en pantalla; la configuración sale del entorno
+        try:
+            cfg = _serv.desde_entorno()
+        except ValueError as e:
+            print(tp(str(e)))
+            return 1
+        srv, _ = crear(RAIZ, puerto or 5001, cfg)  # puerto fijo (Caddy apunta a él)
+        print(tp("serv_arrancada") % (srv.server_address[1], cfg.url_base), flush=True)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            srv.server_close()
+        return 0
     srv, clave = crear(RAIZ, puerto)
     url = "http://127.0.0.1:%d/?k=%s" % (srv.server_address[1], clave)
     print(tp("web_arrancada") % url, flush=True)

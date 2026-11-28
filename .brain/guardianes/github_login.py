@@ -114,6 +114,39 @@ class AlmacenWindows:
         self._a.CredDeleteW(OBJETIVO_ALMACEN, self._GENERICA, 0)  # si no existía, no pasa nada
 
 
+class AlmacenPorClave:
+    """Modo servidor (spec 099): un token por usuario, SOLO en memoria (nunca en disco), separado por la clave que da `clave()`
+    (la carpeta de datos del usuario de esta petición). Sin clave (modo local) delega en el almacén de siempre."""
+    nombre = "memoria por usuario"
+    TOPE = 200
+
+    def __init__(self, clave, base):
+        self._clave, self._base, self._v, self._c = clave, base, {}, threading.Lock()
+
+    def guardar(self, texto):
+        k = self._clave()
+        if k is None:
+            return self._base.guardar(texto)
+        with self._c:
+            if k not in self._v and len(self._v) >= self.TOPE:
+                self._v.pop(next(iter(self._v)))
+            self._v[k] = texto
+
+    def leer(self):
+        k = self._clave()
+        if k is None:
+            return self._base.leer()
+        with self._c:
+            return self._v.get(k)
+
+    def borrar(self):
+        k = self._clave()
+        if k is None:
+            return self._base.borrar()
+        with self._c:
+            self._v.pop(k, None)
+
+
 def almacen_del_sistema():
     if sys.platform == "win32":
         try:
@@ -176,6 +209,15 @@ def _guardar_respuesta(r):
     ALMACEN.guardar(json.dumps({
         "acceso": r["access_token"], "vence": ahora + int(r.get("expires_in") or 28800),
         "renovacion": r.get("refresh_token") or "", "vence_renovacion": ahora + int(r.get("refresh_token_expires_in") or 0)}))
+
+
+def guardar_sesion(respuesta):
+    """Modo servidor: guarda el token que GitHub entregó al entrar (sin token de renovación: sin secreto de cliente no se puede usar
+    en el servidor; a las 8 h se vuelve a entrar). False si no trae token."""
+    if not isinstance(respuesta, dict) or not isinstance(respuesta.get("access_token"), str) or not respuesta["access_token"]:
+        return False
+    _guardar_respuesta({"access_token": respuesta["access_token"], "expires_in": respuesta.get("expires_in")})
+    return True
 
 
 def _token():
