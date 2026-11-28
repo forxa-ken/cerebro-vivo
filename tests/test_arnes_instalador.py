@@ -116,6 +116,31 @@ class TestTexto(unittest.TestCase):
         self.assertNotIn("Set-ExecutionPolicy", bat)
 
 
+class TestPaquete(unittest.TestCase):
+    """generar_instalador.py: el ZIP que se adjunta a la versión publicada (fase 4c)."""
+
+    def test_zip_reproducible_con_bat_crlf_ps1_con_bom_y_huella(self):
+        import hashlib, zipfile
+        sys.path.insert(0, RAIZ)
+        import generar_instalador as gi
+        tmp = tempfile.mkdtemp(prefix="paquete-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        _, ruta, huella = gi.generar(os.path.join(tmp, "a"))
+        _, ruta2, huella2 = gi.generar(os.path.join(tmp, "b"))
+        self.assertEqual(huella, huella2)                                  # misma entrada, misma huella
+        with open(ruta, "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), huella)
+        with open(ruta + ".sha256", encoding="ascii") as f:
+            self.assertEqual(f.read(), "%s  %s\n" % (huella, gi.NOMBRE))
+        with zipfile.ZipFile(ruta) as z:
+            self.assertEqual(sorted(z.namelist()), ["LEEME.txt", "instalar_cerebro.bat", "instalar_cerebro.ps1"])
+            bat, ps1 = z.read("instalar_cerebro.bat"), z.read("instalar_cerebro.ps1")
+        self.assertEqual(bat.count(b"\n"), bat.count(b"\r\n"))
+        self.assertTrue(ps1.startswith(b"\xef\xbb\xbf"))
+        with open(PS1, "rb") as f:
+            self.assertEqual(ps1, f.read())
+
+
 @unittest.skipUnless(sys.platform == "win32" and os.path.isfile(POWERSHELL), "solo Windows con PowerShell 5")
 class TestEjecucion(unittest.TestCase):
     def setUp(self):

@@ -262,5 +262,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.89.0"
+ "version": "1.90.0"
 }
