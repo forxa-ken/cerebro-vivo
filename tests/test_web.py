@@ -251,6 +251,133 @@ class TestWeb(unittest.TestCase):
         self.assertTrue(j["mas"])
         self.assertEqual(len(j["archivos"]), web.TOPE_ENTRADAS)
 
+    def _imagen(self, otro, r):
+        req = urllib.request.Request("http://127.0.0.1:%d/api/imagen?p=%s&r=%s" % (self.puerto, urllib.parse.quote(otro), urllib.parse.quote(r)),
+                                     headers={"X-Clave": self.clave})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as res:
+                return res.status, res.read(), res.headers
+        except urllib.error.HTTPError as e:
+            return e.code, b"", e.headers
+
+    def test_imagenes_del_arbol(self):
+        otro = self._proyecto_registrado()
+        png = b"\x89PNG\r\n\x1a\n\x00\x00datos"
+        for n in ("Media/logo.png", "foto.JPG", ".env.png", "programa.exe"):
+            ruta = os.path.join(otro, *n.split("/"))
+            os.makedirs(os.path.dirname(ruta), exist_ok=True)
+            with open(ruta, "wb") as f:
+                f.write(png)
+        poner(otro, "dibujo.svg", "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>")
+        c, datos, cab = self._imagen(otro, "Media/logo.png")
+        self.assertEqual((c, datos), (200, png))
+        # se sirve como descarga: abierta directamente nunca se pinta como página de esta web (un SVG no ejecuta nada)
+        self.assertEqual(cab["Content-Type"], "application/octet-stream")
+        self.assertEqual(cab["Content-Disposition"], "attachment")
+        self.assertEqual(cab["X-Content-Type-Options"], "nosniff")
+        c, _, cab = self._imagen(otro, "dibujo.svg")
+        self.assertEqual((c, cab["Content-Type"]), (200, "application/octet-stream"))
+        self.assertEqual(self._imagen(otro, "foto.JPG")[0], 200)
+        for r in (".env.png", "programa.exe", "../x.png", "secreto.md", "no.png"):  # secreto, no es imagen, sale, no existe
+            self.assertEqual(self._imagen(otro, r)[0], 404, r)
+        with open(os.path.join(otro, "enorme.png"), "wb") as f:
+            f.write(b"\x00" * (web.TOPE_IMAGEN + 1))
+        self.assertEqual(self._imagen(otro, "enorme.png")[0], 404)
+        self.assertEqual(self.pedir("/api/imagen?r=x.png")[0], 404)  # sin proyecto registrado, nada
+        # la página solo deja pintar imágenes desde blobs creados por ella misma
+        self.assertIn("img-src blob:", self._imagen(otro, "Media/logo.png")[2]["Content-Security-Policy"])
+
+    @staticmethod
+    def _pixeles_png(png):
+        """(ancho, alto, tipo de color, filas sin el byte de filtro) de un PNG hecho por `tga_a_png`."""
+        import struct
+        import zlib
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        ancho, alto, _, color = struct.unpack(">IIBB", png[16:26])
+        i, idat = 8, b""
+        while i < len(png):
+            n = struct.unpack(">I", png[i:i + 4])[0]
+            if png[i + 4:i + 8] == b"IDAT":
+                idat += png[i + 8:i + 8 + n]
+            i += 12 + n
+        crudo = zlib.decompress(idat)
+        paso = len(crudo) // alto
+        return ancho, alto, color, [crudo[f * paso + 1:(f + 1) * paso] for f in range(alto)]
+
+    def test_tga_se_ve_como_png(self):
+        # 2x2, 32 bits, de abajo arriba, sin comprimir (tipo 2): fila de abajo azul y verde, de arriba rojo y blanco
+        cab = bytes([0, 0, 2]) + bytes(9) + bytes([2, 0, 2, 0, 32, 8])
+        abajo = bytes([255, 0, 0, 255, 0, 255, 0, 255])  # BGRA: azul, verde
+        arriba = bytes([0, 0, 255, 255, 255, 255, 255, 128])  # rojo, blanco medio transparente
+        ancho, alto, color, filas = self._pixeles_png(web.tga_a_png(cab + abajo + arriba))
+        self.assertEqual((ancho, alto, color), (2, 2, 6))
+        self.assertEqual(filas[0], bytes([255, 0, 0, 255, 255, 255, 255, 128]))  # arriba primero, en RGBA
+        self.assertEqual(filas[1], bytes([0, 0, 255, 255, 0, 255, 0, 255]))
+        # el mismo con RLE (tipo 10), 24 bits y origen arriba: un paquete repetido de 3 y uno suelto
+        cab = bytes([0, 0, 10]) + bytes(9) + bytes([2, 0, 2, 0, 24, 0x20])
+        rle = bytes([0x82, 0, 0, 255]) + bytes([0x00, 255, 0, 0])  # 3 rojos, 1 azul
+        _, _, color, filas = self._pixeles_png(web.tga_a_png(cab + rle))
+        self.assertEqual(color, 2)
+        self.assertEqual(filas, [bytes([255, 0, 0, 255, 0, 0]), bytes([255, 0, 0, 0, 0, 255])])
+        # rotos, recortados, enormes o de tipos que no se entienden: no se convierten (y no revientan)
+        for malo in (b"", b"x" * 17, cab + rle[:3], bytes([0, 1, 1]) + bytes(9) + bytes([2, 0, 2, 0, 8, 0]),
+                     bytes([0, 0, 2]) + bytes(9) + bytes([255, 255, 255, 255, 32, 0])):
+            self.assertIsNone(web.tga_a_png(malo))
+        # por la web: se pide como imagen y llega en PNG
+        otro = self._proyecto_registrado()
+        with open(os.path.join(otro, "textura.tga"), "wb") as f:
+            f.write(bytes([0, 0, 10]) + bytes(9) + bytes([2, 0, 2, 0, 24, 0x20]) + rle)
+        c, datos, _ = self._imagen(otro, "textura.tga")
+        self.assertEqual((c, datos[:4]), (200, b"\x89PNG"))
+        with open(os.path.join(otro, "roto.tga"), "wb") as f:
+            f.write(b"no es un tga")
+        self.assertEqual(self._imagen(otro, "roto.tga")[0], 404)
+
+    @staticmethod
+    def _blp(compresion, bits_alfa, tipo_alfa, ancho, alto, img, paleta=bytes(1024)):
+        import struct
+        cab = b"BLP2" + struct.pack("<I", 1) + bytes([compresion, bits_alfa, tipo_alfa, 0]) + struct.pack("<II", ancho, alto)
+        cab += struct.pack("<16I", 1172, *([0] * 15)) + struct.pack("<16I", len(img), *([0] * 15)) + paleta
+        return cab + img
+
+    def test_blp_se_ve_como_png(self):
+        # DXT1 4x4: todo rojo (c0 = rojo puro en 565, índices 0)
+        rojo = bytes([0x00, 0xF8, 0, 0]) + bytes(4)
+        _, _, color, filas = self._pixeles_png(web.blp_a_png(self._blp(2, 0, 0, 4, 4, rojo)))
+        self.assertEqual(color, 6)
+        self.assertEqual(filas[0], bytes([255, 0, 0, 255]) * 4)
+        # DXT1 con alfa de 1 bit: c0 <= c1 y el índice 3 es transparente
+        trans = bytes([0, 0, 0xFF, 0xFF]) + bytes([0xFF] * 4)
+        _, _, _, filas = self._pixeles_png(web.blp_a_png(self._blp(2, 1, 0, 4, 4, trans)))
+        self.assertEqual(filas[3], bytes(16))
+        # DXT5 (el de WoW): el primer píxel opaco (alfa 255), el resto transparente (alfa 0); blanco
+        indices = sum(1 << (3 * k) for k in range(1, 16)).to_bytes(6, "little")
+        dxt5 = bytes([255, 0]) + indices + bytes([0xFF, 0xFF, 0, 0]) + bytes(4)
+        _, _, _, filas = self._pixeles_png(web.blp_a_png(self._blp(2, 8, 7, 4, 4, dxt5)))
+        self.assertEqual(filas[0][:8], bytes([255, 255, 255, 255, 255, 255, 255, 0]))
+        # DXT3: alfa explícito de 4 bits (15 -> 255)
+        dxt3 = bytes([0xFF] * 8) + bytes([0x1F, 0, 0, 0]) + bytes(4)
+        _, _, _, filas = self._pixeles_png(web.blp_a_png(self._blp(2, 4, 1, 4, 4, dxt3)))
+        self.assertEqual(filas[0][:4], bytes([0, 0, 255, 255]))
+        # sin comprimir (BGRA) y de tamaño que no es múltiplo de 4
+        _, _, _, filas = self._pixeles_png(web.blp_a_png(self._blp(3, 8, 0, 1, 1, bytes([1, 2, 3, 4]))))
+        self.assertEqual(filas, [bytes([3, 2, 1, 4])])
+        # paleta (BGRA) con alfa de 8 bits aparte
+        paleta = bytes([10, 20, 30, 0]) + bytes(1020)
+        _, _, _, filas = self._pixeles_png(web.blp_a_png(self._blp(1, 8, 0, 2, 1, bytes([0, 0, 200, 100]), paleta)))
+        self.assertEqual(filas, [bytes([30, 20, 10, 200, 30, 20, 10, 100])])
+        # rotos: firma ajena, recortado, desplazamiento fuera del archivo, tipo desconocido, enorme
+        bueno = self._blp(2, 0, 0, 4, 4, rojo)
+        for malo in (b"", b"BLP1" + bueno[4:], bueno[:1172], bueno[:20] + bytes([255, 255, 0, 0]) + bueno[24:],
+                     self._blp(9, 0, 0, 4, 4, rojo), self._blp(2, 0, 0, 8, 8, rojo), self._blp(2, 0, 0, 65535, 65535, rojo)):
+            self.assertIsNone(web.blp_a_png(malo))
+        # por la web: llega en PNG
+        otro = self._proyecto_registrado()
+        with open(os.path.join(otro, "Textura.BLP"), "wb") as f:
+            f.write(bueno)
+        c, datos, _ = self._imagen(otro, "Textura.BLP")
+        self.assertEqual((c, datos[:4]), (200, b"\x89PNG"))
+
     def test_fase_a_clonar_y_borrar_solo_tocan_lo_que_se_ve(self):
         # lo marcado pero oculto por el filtro (o por «forks y archivados») nunca viaja a clonar ni a borrar
         self.assertIn("filter(f=>f.k.checked&&vis(f))", web.PAGINA)
@@ -268,6 +395,13 @@ class TestWeb(unittest.TestCase):
         self.assertIn("filter(r=>!r.local&&!r.fork&&!r.archivado)", p)
         # la barra de secciones de arriba ya no existe
         self.assertNotIn('id="nav"', p)
+
+    def test_desplegar_y_replegar_todo(self):
+        # v1.87.0: arriba de cada columna de árbol, «Desplegar todo» y «Replegar todo»; desplegar va por tandas con tope
+        p = web.PAGINA
+        for marca in ("function desplegar(", "function plegado(", "TOPE_DESPLEGAR=200", "T.web_desplegar_tope",
+                      "plegado(ind);buscador(ind)", "plegado(lado);buscador(lado)"):
+            self.assertIn(marca, p)
 
     def test_textos_en_los_dos_idiomas_y_pagina_sin_inyeccion(self):
         es = {k for k in web.TEXTOS["es"] if k.startswith("web_")}

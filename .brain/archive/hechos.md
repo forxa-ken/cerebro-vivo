@@ -194,3 +194,7 @@ Cerrado por orden de Darwin. Hecho en el arnés 1.34.1 a 1.35.3; Darwin decidió
 ## 69 (fase B) · Árbol de archivos de cada proyecto en la web (spec 097 §16, fase B, v1.83.0) — PROBADO
 
 2026-11-28: dentro de cada proyecto registrado, «Archivos del proyecto» muestra todo su directorio en árbol (cada carpeta se carga al pulsarla) y abre los archivos a la derecha, solo para mirar. No sale del proyecto (`..`, rutas absolutas, uniones de carpeta que apuntan fuera), omite `.git`, `node_modules` y `__pycache__`, nunca lista ni abre archivos de claves (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `credentials*`, `*.token`…), binarios sin abrir, topes de 200 KB por archivo y 500 entradas por carpeta. 917 pruebas OK, visto en pantalla con ProMaps; Darwin lo probó y confirma («funciona bien»). **Límite:** el enlace simbólico a un archivo de claves no se pudo probar en Windows (pide permiso); los clones sin registrar se añaden antes con un clic. El pendiente 69 sigue abierto: faltan fase 4 (instalador y borrar todo) y fase 5 (auditoría).
+
+## 69 (imágenes) · Ver imágenes y texturas .tga y .blp en el árbol de archivos (v1.84.0 a v1.86.0) — PROBADO
+
+2026-11-28: en «Archivos del proyecto» las imágenes normales (png, jpg, gif, webp, bmp, ico, svg) se ven a la derecha, y las texturas .tga (v1.85) y .blp (v1.86: BLP2 con DXT1/3/5, paleta y BGRA) se convierten a PNG al vuelo, sin librerías. 920 pruebas OK. Darwin las probó y confirma («funcionan las imágenes»). **Límite:** solo BLP2 (el BLP1 antiguo no se convierte); topes de 10 MB por imagen y 4096×4096 píxeles por textura.

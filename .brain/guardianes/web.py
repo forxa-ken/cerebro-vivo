@@ -19,12 +19,14 @@ import http.server
 import json
 import os
 import secrets
+import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.parse
 import webbrowser
+import zlib
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
@@ -226,6 +228,178 @@ def leer_archivo(base, rel):
             "texto": "" if binario else datos.decode("utf-8", errors="replace")}
 
 
+IMAGENES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
+            ".bmp": "image/bmp", ".ico": "image/x-icon", ".svg": "image/svg+xml"}
+TOPE_IMAGEN = 10_000_000   # bytes: una imagen más grande no se abre
+
+
+TOPE_PIXELES = 4096 * 4096  # un TGA más grande no se convierte (memoria acotada)
+
+
+def _trozo_png(tipo, datos):
+    return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos) & 0xFFFFFFFF)
+
+
+def tga_a_png(datos):
+    """PNG a partir de un TGA (texturas de World of Warcraft), solo con la librería estándar; None si no se entiende.
+    Admite color verdadero de 24 y 32 bits y gris de 8, sin comprimir (tipos 2 y 3) o con RLE (10 y 11)."""
+    if len(datos) < 18:
+        return None
+    largo_id, tipo_mapa, tipo = datos[0], datos[1], datos[2]
+    ancho, alto = struct.unpack("<HH", datos[12:16])
+    bits, desc = datos[16], datos[17]
+    gris = tipo in (3, 11)
+    if tipo_mapa != 0 or tipo not in (2, 3, 10, 11) or not ancho or not alto or ancho * alto > TOPE_PIXELES:
+        return None
+    if (gris and bits != 8) or (not gris and bits not in (24, 32)):
+        return None
+    bpp, n = bits // 8, ancho * alto * bits // 8
+    i = 18 + largo_id
+    if tipo in (2, 3):
+        px = datos[i:i + n]
+    else:  # RLE: cada paquete repite un píxel o trae varios seguidos
+        sal = bytearray()
+        while len(sal) < n:
+            if i >= len(datos):
+                return None
+            c = datos[i]
+            i += 1
+            k = (c & 0x7F) + 1
+            if c & 0x80:
+                sal += datos[i:i + bpp] * k
+                i += bpp
+            else:
+                sal += datos[i:i + k * bpp]
+                i += k * bpp
+        px = bytes(sal[:n])
+    if len(px) < n:
+        return None
+    if gris:
+        color, canales = 0, 1
+    else:  # el TGA guarda BGR(A); el PNG quiere RGB(A)
+        canales = bpp
+        color = 6 if bpp == 4 else 2
+        b = bytearray(px)
+        b[0::bpp], b[2::bpp] = px[2::bpp], px[0::bpp]
+        if bpp == 4 and not (desc & 0x0F):  # sin bits de transparencia declarados: opaco
+            b[3::4] = b"\xff" * (ancho * alto)
+        px = bytes(b)
+    return _png(ancho, alto, color, canales, px, abajo_arriba=not desc & 0x20)  # por defecto el TGA va de abajo arriba
+
+
+def _png(ancho, alto, color, canales, px, abajo_arriba=False):
+    """PNG de 8 bits por canal a partir de los píxeles en filas (color 0 gris, 2 RGB, 6 RGBA)."""
+    paso = ancho * canales
+    filas = range(alto - 1, -1, -1) if abajo_arriba else range(alto)
+    crudo = b"".join(b"\x00" + px[f * paso:(f + 1) * paso] for f in filas)
+    return (b"\x89PNG\r\n\x1a\n" + _trozo_png(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, color, 0, 0, 0))
+            + _trozo_png(b"IDAT", zlib.compress(crudo, 6)) + _trozo_png(b"IEND", b""))
+
+
+def _rgb565(c):
+    r, g, b = (c >> 11) & 31, (c >> 5) & 63, c & 31
+    return ((r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2))
+
+
+def _dxt(datos, ancho, alto, modo):
+    """RGBA de una textura DXT1 (modo 1, con transparencia de 1 bit), DXT3 (3) o DXT5 (5); None si faltan datos."""
+    tam_bloque = 8 if modo == 1 else 16
+    bx, by = (ancho + 3) // 4, (alto + 3) // 4
+    if len(datos) < bx * by * tam_bloque:
+        return None
+    sal = bytearray(ancho * alto * 4)
+    i = 0
+    for y0 in range(0, alto, 4):
+        for x0 in range(0, ancho, 4):
+            alfas = None
+            if modo == 3:  # 16 alfas explícitos de 4 bits
+                v = int.from_bytes(datos[i:i + 8], "little")
+                alfas = [((v >> (4 * k)) & 15) * 17 for k in range(16)]
+                i += 8
+            elif modo == 5:  # dos alfas de referencia y 16 índices de 3 bits
+                a0, a1 = datos[i], datos[i + 1]
+                if a0 > a1:
+                    tabla = [a0, a1] + [((7 - k) * a0 + k * a1) // 7 for k in range(1, 7)]
+                else:
+                    tabla = [a0, a1] + [((5 - k) * a0 + k * a1) // 5 for k in range(1, 5)] + [0, 255]
+                v = int.from_bytes(datos[i + 2:i + 8], "little")
+                alfas = [tabla[(v >> (3 * k)) & 7] for k in range(16)]
+                i += 8
+            c0, c1 = struct.unpack_from("<HH", datos, i)
+            r0, r1 = _rgb565(c0), _rgb565(c1)
+            if c0 > c1 or modo != 1:
+                colores = [r0 + (255,), r1 + (255,), tuple((2 * a + b) // 3 for a, b in zip(r0, r1)) + (255,),
+                           tuple((a + 2 * b) // 3 for a, b in zip(r0, r1)) + (255,)]
+            else:
+                colores = [r0 + (255,), r1 + (255,), tuple((a + b) // 2 for a, b in zip(r0, r1)) + (255,), (0, 0, 0, 0)]
+            ind = int.from_bytes(datos[i + 4:i + 8], "little")
+            i += 8
+            for k in range(16):
+                x, y = x0 + (k & 3), y0 + (k >> 2)
+                if x < ancho and y < alto:
+                    c = colores[(ind >> (2 * k)) & 3]
+                    o = (y * ancho + x) * 4
+                    sal[o:o + 4] = bytes((c[0], c[1], c[2], alfas[k] if alfas else c[3]))
+    return sal
+
+
+def blp_a_png(datos):
+    """PNG a partir de un BLP2 (texturas de World of Warcraft), solo con la librería estándar; None si no se entiende.
+    Solo la imagen principal (sin las reducidas). Admite DXT1, DXT3 y DXT5, paleta de 256 colores y BGRA sin comprimir."""
+    if len(datos) < 1172 or datos[:4] != b"BLP2":
+        return None
+    compresion, bits_alfa, tipo_alfa = datos[8], datos[9], datos[10]
+    ancho, alto = struct.unpack_from("<II", datos, 12)
+    inicio, largo = struct.unpack_from("<I", datos, 20)[0], struct.unpack_from("<I", datos, 84)[0]
+    if not ancho or not alto or ancho * alto > TOPE_PIXELES or inicio < 1172 or inicio + largo > len(datos):
+        return None
+    img, n = datos[inicio:inicio + largo], ancho * alto
+    if compresion == 2:
+        rgba = _dxt(img, ancho, alto, 5 if tipo_alfa == 7 else (3 if bits_alfa > 1 else 1))
+    elif compresion == 3:  # BGRA sin comprimir
+        if len(img) < n * 4:
+            return None
+        rgba = bytearray(img[:n * 4])
+        rgba[0::4], rgba[2::4] = img[2:n * 4:4], img[0:n * 4:4]
+    elif compresion == 1:  # índices a una paleta BGRA de 256 colores y, aparte, el alfa
+        paleta = datos[148:1172]
+        if len(img) < n or bits_alfa not in (0, 1, 4, 8) or len(img) < n + (n * bits_alfa + 7) // 8:
+            return None
+        tabla = [bytes((paleta[4 * k + 2], paleta[4 * k + 1], paleta[4 * k], 255)) for k in range(256)]
+        rgba = bytearray(b"".join(tabla[x] for x in img[:n]))
+        if bits_alfa:
+            alfa = img[n:]
+            for k in range(n):
+                if bits_alfa == 8:
+                    a = alfa[k]
+                elif bits_alfa == 4:
+                    a = ((alfa[k >> 1] >> (4 * (k & 1))) & 15) * 17
+                else:
+                    a = 255 if (alfa[k >> 3] >> (k & 7)) & 1 else 0
+                rgba[4 * k + 3] = a
+    else:
+        return None
+    return None if rgba is None else _png(ancho, alto, 6, 4, bytes(rgba))
+
+
+def leer_imagen(base, rel):
+    """Bytes de una imagen del proyecto (extensión de la lista y hasta TOPE_IMAGEN), solo para mirar; None si no vale.
+    Un `.tga` se entrega convertido a PNG. Se sirve como descarga (`octet-stream`): la página la pinta en un <img> desde
+    un blob, donde un SVG no ejecuta nada."""
+    ruta = ruta_en_proyecto(base, rel)
+    ext = os.path.splitext(ruta or "")[1].lower()
+    if ruta is None or not os.path.isfile(ruta) or (ext not in IMAGENES and ext not in CONVERTIR):
+        return None
+    if os.path.getsize(ruta) > TOPE_IMAGEN:
+        return None
+    with open(ruta, "rb") as f:
+        datos = f.read(TOPE_IMAGEN + 1)
+    return CONVERTIR[ext](datos) if ext in CONVERTIR else datos
+
+
+CONVERTIR = {".tga": tga_a_png, ".blp": blp_a_png}  # texturas que el navegador no sabe pintar: se entregan en PNG
+
+
 def medir(raiz, que):
     """Salida de `medir.py` con una opción de la lista cerrada; None si `que` no está en la lista."""
     opcion = MEDIR.get(que)
@@ -300,7 +474,18 @@ function nodo(txt,id,fn){const a=enlace(txt,fn);a.dataset.id=id;return a}
 function carp(txt,cargar){const d=el('div'),a=enlace('▸ '+txt,null),h=el('div');h.className='hijos';h.style.display='none';let hecho=false;
  a.onclick=async()=>{const ab=h.style.display==='none';h.style.display=ab?'block':'none';a.textContent=(ab?'▾ ':'▸ ')+txt;
   if(ab&&!hecho){hecho=true;h.textContent=T.web_cargando;try{const n=await cargar();limpia(h);n.forEach(x=>h.appendChild(x));if(!n.length)h.appendChild(el('div',T.web_vacio)).className='m'}catch(x){hecho=false;h.textContent=x.message}}};
+ d.className='cp';d.abierta=()=>h.style.display!=='none';d.abre=async()=>{if(!d.abierta())await a.onclick()};
+ d.cierra=()=>{if(d.abierta()){h.style.display='none';a.textContent='▸ '+txt}};
  d.appendChild(a);d.appendChild(h);return d}
+// v1.87.0: desplegar y replegar todo el árbol de la columna; el árbol de archivos se carga por carpetas, así que se abre por tandas con tope
+const TOPE_DESPLEGAR=200;
+async function desplegar(cont,aviso){let n=0;aviso.textContent='';
+ for(;;){const t=[...cont.querySelectorAll('.cp')].filter(x=>!x.abierta());if(!t.length)return;
+  if(n>=TOPE_DESPLEGAR){aviso.textContent=T.web_desplegar_tope;return}
+  const lote=t.slice(0,TOPE_DESPLEGAR-n);n+=lote.length;await Promise.all(lote.map(x=>x.abre()))}}
+function plegado(cont){const b=el('div'),av=el('div');b.className='m';av.className='m';
+ const x=enlace(T.web_desplegar,()=>desplegar(cont,av)),y=enlace(T.web_replegar,()=>{av.textContent='';cont.querySelectorAll('.cp').forEach(c=>c.cierra())});
+ x.style.display=y.style.display='inline';y.style.marginLeft='12px';b.appendChild(x);b.appendChild(y);cont.appendChild(b);cont.appendChild(av)}
 async function hijosDe(c){const l=await (await api('/api/lista?c='+c+'&t=1'+qp())).json();const out=[],gr={};
  l.forEach(x=>{const f=nodo(x.t,x.r,()=>doc(x.r));f.title=x.r.replace('.brain/','');
   if(x.g){let k=gr[x.g];if(!k){k=gr[x.g]=[];out.push(carp(x.g.replace(/\\//g,' / '),async()=>k))}k.push(f)}else out.push(f)});return out}
@@ -351,14 +536,20 @@ async function medir(q){marca('medir-'+q);
  pre(T.web_cargando+' '+T['web_medir_'+q]);try{pre((P?T.web_medir_solo_cerebro+'\\n\\n':'')+await (await api('/api/medir?q='+q)).text())}catch(x){pre(x.message)}}
 let modo='cerebro',PROY=null;
 function barra(){const ind=$('ind'),lado=$('lado');limpia(lado);document.querySelector('main').className=modo;$('franja').textContent=modo==='proyectos'?T.web_proy_mios:'';
- if(modo==='cerebro'){limpia(ind);buscador(ind);arbol(ind)}
- else if(PROY){buscador(lado);lado.appendChild(el('strong',PROY.nombre));lado.appendChild(nodo(T.web_proy_sub,'ficha',()=>ficha(PROY,'resumen')));arbol(lado);
+ if(modo==='cerebro'){limpia(ind);plegado(ind);buscador(ind);arbol(ind)}
+ else if(PROY){plegado(lado);buscador(lado);lado.appendChild(el('strong',PROY.nombre));lado.appendChild(nodo(T.web_proy_sub,'ficha',()=>ficha(PROY,'resumen')));arbol(lado);
   lado.appendChild(carp(T.web_arbol,()=>hijosArbol('')))}}
 async function hijosArbol(d){const j=await (await api('/api/arbol?d='+encodeURIComponent(d)+qp())).json();
  const out=j.carpetas.map(c=>carp(c.n,()=>hijosArbol(c.r)));
  j.archivos.forEach(f=>{const a=nodo(f.n,'f:'+f.r,()=>verArchivo(f.r));a.title=f.r+' · '+tam(f.kb);out.push(a)});
  if(j.mas){const m=el('div',T.web_arbol_mas);m.className='m';out.push(m)}return out}
-async function verArchivo(r){marca('f:'+r);pre(T.web_cargando);try{const j=await (await api('/api/archivo?r='+encodeURIComponent(r)+qp())).json();
+const TI={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',ico:'image/x-icon',svg:'image/svg+xml',tga:'image/png',blp:'image/png'};let IMG='';
+async function verImagen(r,ti){try{const b=await (await api('/api/imagen?r='+encodeURIComponent(r)+qp())).arrayBuffer();
+ if(IMG)URL.revokeObjectURL(IMG);IMG=URL.createObjectURL(new Blob([b],{type:ti}));
+ const d=el('div');d.appendChild(el('div',r+' · '+tam(Math.ceil(b.byteLength/1024)))).className='m';
+ const i=el('img');i.src=IMG;i.alt=r;i.style.cssText='display:block;max-width:100%%;height:auto;margin-top:10px;background:var(--f);border:1px solid var(--b);border-radius:6px';
+ i.onerror=()=>pre(r+'\\n\\n'+T.web_imagen_rota);d.appendChild(i);mostrar(d)}catch(x){pre(r+'\\n\\n'+T.web_imagen_no)}}
+async function verArchivo(r){marca('f:'+r);pre(T.web_cargando);const ti=TI[(r.split('.').pop()||'').toLowerCase()];if(ti){verImagen(r,ti);return}try{const j=await (await api('/api/archivo?r='+encodeURIComponent(r)+qp())).json();
  if(j.binario){pre(r+'\\n\\n'+T.web_arbol_binario.replace('SS',tam(j.kb)));return}
  const aviso=j.cortado?T.web_arbol_cortado.replace('SS',tam(j.kb)):'';
  if(/\\.md$/i.test(r)){const n=md(j.texto);if(aviso)n.insertBefore(el('p',aviso),n.firstChild);mostrar(n)}else pre((aviso?aviso+'\\n\\n':'')+r+'\\n\\n'+j.texto)}catch(x){pre(x.message)}}
@@ -541,14 +732,16 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):  # sin ruido en la terminal
         pass
 
-    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8"):
+    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8", descarga=False):
         datos = cuerpo.encode("utf-8") if isinstance(cuerpo, str) else cuerpo
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
+        if descarga:  # abierta directamente en el navegador, se descarga: nunca se pinta como página de esta web
+            self.send_header("Content-Disposition", "attachment")
         self.send_header("Content-Length", str(len(datos)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src blob:")
         self.end_headers()
         self.wfile.write(datos)
 
@@ -578,6 +771,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 raiz = raiz_proyecto(raiz, arg("p"))
                 if raiz is None:
                     return self._responder(404, "404")
+            if p == "/api/imagen":  # ver imágenes del árbol (v1.84.0): mismas reglas que /api/archivo
+                base = raiz_proyecto(raiz, arg("p")) if arg("p") else None
+                datos = None if base is None else leer_imagen(base, arg("r"))
+                return self._responder(404, "404") if datos is None else self._responder(200, datos, "application/octet-stream", descarga=True)
             if p in ("/api/arbol", "/api/archivo"):  # spec 097 §16, fase B: solo mirar, y solo proyectos registrados
                 base = raiz_proyecto(raiz, arg("p")) if arg("p") else None
                 res = None if base is None else (arbol_carpeta(base, arg("d")) if p == "/api/arbol" else leer_archivo(base, arg("r")))

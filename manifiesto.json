@@ -3,8 +3,8 @@
   ".brain/biblioteca/CARTA_EJECUTORA.en.md": "9650e329039ae60833949f2e06ef6371d567c198be5124126a4847027444faba",
   ".brain/biblioteca/CARTA_EJECUTORA.md": "b05e3b9b4a25c10cfeb5301b33afcf4fd848bfccb831cc2b83b18ca81bc44145",
   ".brain/biblioteca/CARTA_META_ARNES.md": "eeecae8e60fe0d8811659e78b083f84cccb0f6af1cada977d68356ee9da59320",
-  ".brain/biblioteca/CEREBRO_VIVO.en.md": "019a8a29b20e479f4bd3a15b4d16860528e941a8f639fe201bcdc4c70ff712a8",
-  ".brain/biblioteca/CEREBRO_VIVO.md": "8284135e76f5062db21e0c56be3ac6441f6bc3c5a9c546edb8c92698c4229675",
+  ".brain/biblioteca/CEREBRO_VIVO.en.md": "95fe43f2b593d49cf82085ecb2c295be6eeff450f0cbb48423006e9dc7f27ca6",
+  ".brain/biblioteca/CEREBRO_VIVO.md": "acb5ac394ac207a3d0bf79c35b74df5f59f7cf685ff314f4a0a6380fef6b2ea3",
   ".brain/biblioteca/IAS_COLABORATIVAS.en.md": "b72323ce665238d67622130bd54ed7c5ebde3871d8d73c47a30ff6f7f5d6d54a",
   ".brain/biblioteca/IAS_COLABORATIVAS.md": "af323712ee73b8e181348f9b28be4817e096cc30f4ade55f58283b8f36f8cb66",
   ".brain/biblioteca/PLANTILLAS_FABRICA.en.md": "856fa444337f0ba33fa92c4d0fcf86311dddb918038c2fea81d77215f150062f",
@@ -83,8 +83,8 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "ae42c9bd1bc997eaf37dc1607dfba01b8beb8003687c1f70c8e2bb8fed3541cd",
-  ".brain/guardianes/web.py": "64ae0b742a9c9c10e6db1f87af60edb11daab6914a72efa469d9901ffd8e8dc1",
+  ".brain/guardianes/textos.py": "6c421d2909c1644ab7632d5d4bc8842ef364dff979c09f9b5eb7faee067a693d",
+  ".brain/guardianes/web.py": "296c4e8440c04e44071ea0dd5fd28dc6ab860da36f32d847b39742293a1496bb",
   ".brain/guardianes/web_proyectos.py": "94653f65c9d150343a81ff5ad7f7b540410d0a923ca25ff201ced74a78fc88d2",
   ".brain/pruebas/_plantilla.en.md": "06242a2a2b21091835e2922a523aa29b97bbd6afa4fe5603a6b35d2a3bf2ae92",
   ".brain/pruebas/_plantilla.md": "14e3cf8def6296e9ebd45f79aba9385c555ba1550ee4b3eedd989d86c9ea8073",
@@ -211,7 +211,7 @@
   "tests/test_sugeridor.py": "a151b9ae237e9466dd85497ecce82dffb1018f19a4f4fa6ce4ec849dbe9a9869",
   "tests/test_textos.py": "7b2d157fbe7151bc67e5f09e8accb3181009a25d4711bd895e98f762e1e51045",
   "tests/test_traspaso_in_out.py": "6a07aa53d2cb88cf3f2ceb1381ca5af2c7641d7f13a5a69c4fe600e1d7f0d335",
-  "tests/test_web.py": "c1ee7632243a12365cecc9016205914abf343f78303e475a0a34e56e94baa5aa",
+  "tests/test_web.py": "c63f5540c16d4c6b6b6674e85f44b0403c8b68ed3d2688f45c7173a7b256d611",
   "tests/test_web_proyectos.py": "2fea7aeee3d9f95cd6947b475aa36580f9462495edc997790d655cfea3e17877"
  },
  "pruebas": [
@@ -260,5 +260,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.83.0"
+ "version": "1.87.0"
 }
