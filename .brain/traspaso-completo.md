@@ -1,28 +1,18 @@
-# Traspaso completo del chat #58 a la siguiente IA (2026-11-28)
+# Traspaso completo del chat #62 (2026-11-28)
 
-- **IA que lo escribe:** Claude
-- **IA que sigue:** (Darwin no lo dijo)
-- **Hora:** 2026-11-28 15:30
+IA que lo escribe: Claude · IA que sigue: Claude (chat nuevo)
 
-## 1. Lo último que pidió Darwin (palabras literales)
-- «/traspaso-out salgo». Antes, el #58 solo hizo `traspaso-in entro` (ya estaba separado del #57) y resumió el estado; no empezó ninguna tarea.
+## Qué pasó en este chat
+1. Entré con traspaso-in (venía del #61), me separé del chat padre con detach_session y conté el estado.
+2. Darwin probó en dos PC: el nombre del dispositivo era **general** (el otro PC puso «Pc Patty» y el suyo también lo mostraba). Causa: en el servidor el nombre se guardaba en la carpeta de datos del servicio, común a todos los navegadores.
+3. **v1.96.1:** en el servidor (`GET /api/dispositivo` devuelve `servidor: true`) el nombre vive en `localStorage` (`cv_dispositivo`) de cada navegador y no se propone el nombre del servidor. En local sigue en `~/.cerebro-vivo/dispositivo.json`. La acción `poner_dispositivo` del servidor queda sin uso desde la web en modo servidor (sigue en el código y probada). Desplegada con `desplegar_servidor.py` tras su «Sí, despliega»; comprobó que se ve «Estás en: Pc Darwin».
+4. Darwin vio que al pulsar Clonar en Duoplanning salía la lista de todos los repos. **v1.96.2:** en `github(elegido)` (web.py) con `elegido` texto, `solo` oculta las demás filas; botón «Mostrar todos» (reusa `T.web_gh_filtro_todos`) las vuelve a enseñar y deja marcado solo el elegido; un fork/archivado elegido sigue visible. 1013 pruebas OK. **No desplegada.**
 
-## 2. Decisiones
-- Tomadas (en el #57, mientras el #58 estaba abierto): subir main hasta 2c7f48b (v1.90.0), crear la Release v1.90.0 con `cerebro-vivo-instalador.zip` y su `.sha256` (huella comprobada descargando) y subir la página gh-pages (90cc6ff) con el bloque «En un Windows sin nada». Registrado en d78a4ae.
-- Abiertas: enseñar o no la pestaña Instalar (sigue oculta).
+## Estado
+- Versión 1.96.2, manifiesto regenerado, CAMBIOS.md anotado, línea en decisions.log.
+- Sin verificar en navegador real: v1.96.2.
+- Sin commit: v1.93.0 a v1.96.2 (ver traspaso corto).
 
-## 3. Estado de cada punto en curso
-- Spec 097 fases 4a (borrar todo, v1.88.0), 4b (instalador, v1.89.0) y 4c (paquete y página, v1.90.0): hechas y subidas, sin probar por Darwin. Punto 69 de pendientes. Falta la fase 5.
-- 955 pruebas OK (última pasada del #57; el #58 no tocó código).
-
-## 4. Sin subir a GitHub
-- Nada salvo la memoria de este traspaso y los traspasos archivados (2026-11-28-145828 y 151855), que sube `guardar_traspaso.py`.
-
-## 5. Qué debe probar Darwin
-- En el Windows 10: descargar el ZIP de la Release, `instalar_cerebro.bat -Simular`, luego sin `-Simular`; login en GitHub y clonar desde la web; `borrar_todo.bat` y comprobar que el equipo queda como estaba.
-
-## 6. NO hacer (descartado)
-- .exe o firma de pago (por ahora). Subir sin orden. `borrar_todo.py` real en este PC.
-
-## 7. Lecciones apuntadas en este chat
-- Ninguna (el #58 no hizo trabajo). Avisos pendientes del arranque: decisions.log pesa 72 KB (tope 60) y hay archivos gordos para `trocea`.
+## Descartado / lecciones
+- Guardar el nombre en el servidor para «recordar cada PC» no vale: el servidor no distingue navegadores; hace falta algo del lado del navegador (localStorage) o una cookie por dispositivo. Fase 2 (marca dentro de `.git` de cada clon) es otra cosa y sigue pendiente.
+- Nota: las pruebas dependen de que el manifiesto esté regenerado: tras tocar web.py fallan ~30 pruebas del kit hasta `python generar_manifiesto.py`.

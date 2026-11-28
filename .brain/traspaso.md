@@ -1,21 +1,23 @@
-# Traspaso del chat #58 a la siguiente IA (2026-11-28)
+# Traspaso del chat #62 al #63 (2026-11-28)
 
 - **IA que lo escribe:** Claude
-- **IA que sigue:** (Darwin no lo dijo)
+- **IA que sigue:** Claude (chat nuevo)
 
 ## Lo último que pidió Darwin
-- «/traspaso-out salgo» (el #58 solo hizo la entrada; no empezó nada).
+- «aquí solo debería verse el repositorio que escogí, no toda la lista» (pulsó Clonar en Duoplanning y salía todo). Hecho en v1.96.2, 1013 pruebas en verde, **sin desplegar**; le pregunté si despliego y no contestó (pidió traspaso).
 
 ## Espera su respuesta
-- Por dónde seguir. Sigue abierto si se enseña la pestaña Instalar de la página (oculta por su orden del 25-11).
+- ¿Despliego la v1.96.2 en cerebro.lobohook.eu? (`python desplegar_servidor.py`; tras desplegar tiene que Salir y entrar otra vez con GitHub). Luego probar: Clonar en Duoplanning (solo debe salir ese, con «Mostrar todos») > simular > clonar.
 
 ## Siguiente paso
-- Prueba real en el Windows 10 de prueba: descargar `cerebro-vivo-instalador.zip` de la Release v1.90.0, `instalar_cerebro.bat -Simular` y luego sin `-Simular`; clonar desde la web; `borrar_todo.bat` (fase 4a). Tras su visto bueno: hechos.md + fila en hechos-indice.md y quitar el punto 69 de pendientes. Luego la fase 5 de la spec 097.
+- El nombre por dispositivo ya va bien (v1.96.1 desplegada: cada navegador guarda el suyo en localStorage; vio «Estás en: Pc Darwin»).
+- Con su visto bueno: fase 2 de la spec 100 (marca del dispositivo dentro de `.git` de cada clon y mostrarla), fases 3 a 5 después, cada una con su aprobación.
+- Pendientes menores de la web del servidor: esconder botones de añadir carpeta/«Buscar carpeta», botón «Quitar de la lista», avisar «vuelve a entrar» si se pierde el permiso de GitHub, esconder «borrar».
 
 ## NO hacer
-- No subir a GitHub sin su orden. No lanzar `borrar_todo.py` de verdad en este PC. `pendientes.md` casi en el tope (8156/8192 bytes). Editar con Edit/Write, no heredocs (regla 10).
+- No tocar LoboHook. No pedirle ni escribir sus claves. No subir a GitHub ni hacer commit sin su orden (salvo el commit de memoria de este traspaso). No desplegar sin su sí. Editar con Edit/Write, no heredocs. Tras tocar el JavaScript de `web.py`, `tests/test_web_js.py` y escapar `%` como `%%`. Hablarle en llano, español.
 
-## Sin subir a GitHub
-- Nada: main subido (v1.90.0, Release creada) y página gh-pages subida (90cc6ff). Solo quedan sin commit los traspasos archivados, que guarda este traspaso.
+## Sin subir
+- Todo sin commit: v1.93.0 a v1.96.2, `web_servidor.py`, `desplegar_servidor.py`, specs 099 y 100, pruebas nuevas.
 
 Detalle completo: `/memoria-traspaso`
