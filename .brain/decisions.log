@@ -352,3 +352,5 @@
 2026-11-28 | otro | Claude (cerebro-vivo #54) | spec 098 (borrador): web local en tres columnas segun bocetos de Darwin; sin aprobar, sin programar | Cambio pequeño
 2026-11-28 | otro | Claude (cerebro-vivo #54) | v1.82.0: web en tres columnas (spec 098): arbol estilo Obsidian, Disco/Nube, anadir directorio/Cargar; 914 pruebas OK, vista en pantalla; sin commitear ni subir | Cambio pequeño
 2026-11-28 | otro | Claude (cerebro-vivo #54) | Darwin confirma la web (v1.74 a v1.82): detalle a hechos, fila en indice, punto 69 de pendientes actualizado | Cambio pequeño
+2026-11-28 | otro | Claude (cerebro-vivo #55) | Spec 097 §16 fase B (v1.83.0): arbol de archivos de cada proyecto en la web, solo lectura, sin secretos ni salir del proyecto; 917 pruebas OK, visto en pantalla con ProMaps; sin probar por Darwin ni commitear | Cambio pequeño
+2026-11-28 | otro | Claude (cerebro-vivo #55) | Darwin confirma la fase B (v1.83.0, arbol de archivos): detalle a hechos, fila en el indice y fuera de pendientes; queda la 69 con fases 4 y 5 | Cambio pequeño

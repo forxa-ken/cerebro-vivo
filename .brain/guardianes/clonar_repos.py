@@ -8,6 +8,7 @@ dirección la construye el servidor. El token viaja a git por variables de entor
 el `origin`). Del contenido clonado no se ejecuta nada (sin hooks, sin submódulos, sin LFS, sin fsmonitor). Solo librería estándar."""
 
 import base64
+import difflib
 import os
 import re
 import shutil
@@ -30,6 +31,7 @@ MARGEN_ESPACIO = 1.5           # el tamaño de la API es aproximado: se pide un 
 UMBRAL_SUPERFICIAL_KB = 200 * 1024   # a partir de ~200 MB se clona con --depth 1
 TOPE_SELECCION = 500
 TOPE_RUTA = 500
+TOPE_HIJAS = 300                # carpetas hijas que se miran, como mucho, al buscar clones ya existentes
 NOMBRE_OK = re.compile(r"^[A-Za-z0-9._-]+$")
 RESERVADOS = {"con", "prn", "aux", "nul", *("com%d" % i for i in range(1, 10)), *("lpt%d" % i for i in range(1, 10))}
 SE_PARECE_A_ENV = (".env.example", ".env.sample", ".env.template", "example.env", ".env.dist")
@@ -362,6 +364,105 @@ def _es_clon(carpeta, dest, nombre):
         return _norm(_origen_de(dest)) == _norm(URL(nombre))
     except OSError:
         return False
+
+
+def _origen_https(url):
+    """`origin` normalizado; la forma SSH de GitHub (git@github.com:dueño/repo) se iguala a la https."""
+    u = (url or "").strip()
+    m = re.match(r"^(?:ssh://)?git@github\.com[:/](.+)$", u)
+    return _norm("https://github.com/" + m.group(1)) if m else _norm(u)
+
+
+def _sitios(carpeta, registrados=(), buscar_en=()):
+    """Carpetas cuyas hijas se miran: la elegida, las de `buscar_en` y la contenedora de cada proyecto registrado."""
+    sitios = [carpeta] + [b for b in buscar_en if isinstance(b, str)]
+    sitios += [os.path.dirname(os.path.abspath(r)) for r in registrados if isinstance(r, str)]
+    return list(dict.fromkeys(os.path.abspath(x) for x in sitios))
+
+
+PALABRAS_VACIAS = {"de", "del", "la", "el", "the", "of", "y", "and"}
+
+
+def _clave_nombre(texto):
+    """Nombre sin mayúsculas, separadores ni palabras vacías, con las palabras en orden alfabético
+    («Guild-Control» y «Control Guild» dan lo mismo; «TraductorVoz» y «Traductor de Voz» también)."""
+    palabras = re.findall(r"[A-Za-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", texto or ""))
+    return "".join(sorted(p.lower() for p in palabras if p.lower() not in PALABRAS_VACIAS))
+
+
+def carpetas_parecidas(repos, carpeta, locales, registrados=(), buscar_en=()):
+    """Solo mirar (spec 097 §16): {nombre del repo: carpeta} para los repositorios que NO están en `locales` pero tienen,
+    en los mismos sitios, una carpeta de nombre casi igual que aún no es el clon de otro repositorio. Es una pista
+    («hay una carpeta parecida, sin vínculo con GitHub»), nunca cuenta como «ya está». No ejecuta git ni toca la red."""
+    usadas = {os.path.normcase(os.path.abspath(v)) for v in locales.values()}
+    claves = {}
+    for sitio in _sitios(carpeta, registrados, buscar_en):
+        try:
+            hijas = sorted(os.listdir(sitio))[:TOPE_HIJAS]
+        except OSError:
+            continue
+        for h in hijas:
+            dest = os.path.join(sitio, h)
+            if os.path.isdir(dest) and os.path.normcase(os.path.abspath(dest)) not in usadas and not os.path.islink(dest):
+                claves.setdefault(dest, _clave_nombre(h))
+    res = {}
+    for r in repos:
+        nombre = r.get("nombre") if isinstance(r, dict) else None
+        if not isinstance(nombre, str) or nombre in locales:
+            continue
+        mia = _clave_nombre(nombre.partition("/")[2])
+        if len(mia) < 4:
+            continue
+        for dest, clave in claves.items():
+            if difflib.SequenceMatcher(None, mia, clave).ratio() >= 0.85:
+                res[nombre] = dest
+                break
+    return res
+
+
+def estados_locales(repos, carpeta, registrados=(), buscar_en=()):
+    """Solo mira (spec 097 §16, fase A): {nombre del repo: carpeta local} de los repositorios que ya están en este ordenador.
+    Cuenta como «ya está»: un clon dentro de `carpeta` (con el nombre esperado), o cualquier carpeta hija directa de `carpeta`,
+    de las de `buscar_en` o de la carpeta contenedora de un proyecto registrado que tenga `.git` y el mismo `origin` (el nombre
+    de la carpeta no importa), o un proyecto registrado con ese `origin`. Lee texto de `.git/config`; no ejecuta git ni toca
+    la red; mira como mucho TOPE_HIJAS carpetas por sitio. Los que no están, no aparecen."""
+    por_origen = {}
+
+    def apunta(ruta):
+        origen = _origen_https(_origen_de(ruta)) if isinstance(ruta, str) else ""
+        if origen:
+            por_origen.setdefault(origen, ruta)
+
+    for ruta in registrados:
+        if isinstance(ruta, str):
+            apunta(ruta)
+    for sitio in _sitios(carpeta, registrados, buscar_en):
+        try:
+            hijas = sorted(os.listdir(sitio))[:TOPE_HIJAS]
+        except OSError:
+            continue
+        for h in hijas:
+            dest = os.path.join(sitio, h)
+            if os.path.isdir(os.path.join(dest, ".git")):
+                apunta(dest)
+    res = {}
+    for r in repos:
+        nombre = r.get("nombre") if isinstance(r, dict) else None
+        if not isinstance(nombre, str):
+            continue
+        prop, _, rep = nombre.partition("/")
+        if not (nombre_valido(prop) and nombre_valido(rep)):
+            continue
+        for local in (rep, prop + "-" + rep):
+            dest = os.path.join(carpeta, local)
+            if _es_clon(carpeta, dest, nombre):
+                res[nombre] = dest
+                break
+        else:
+            ruta = por_origen.get(_origen_https(URL(nombre)))
+            if ruta:
+                res[nombre] = ruta
+    return res
 
 
 def _tamano_kb(dest, tope=500_000):

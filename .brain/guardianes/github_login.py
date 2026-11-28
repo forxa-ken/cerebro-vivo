@@ -10,6 +10,7 @@ solo habla con https://github.com y https://api.github.com, no sigue redireccion
 Sin nada que instalar: solo librería estándar."""
 
 import json
+import re
 import sys
 import threading
 import time
@@ -269,6 +270,46 @@ def _pedir(token, ruta):
     if c != 200 or not isinstance(r, dict):
         raise ErrorGitHub("web_gh_err_respuesta")
     return r
+
+
+TOPE_CONTENIDO = 300                       # entradas que se enseñan de una carpeta de GitHub
+_REPO_OK = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
+_TROZO_OK = re.compile(r"^[^\x00-\x1f\\]{1,255}$")
+
+
+def contenido(repo, ruta=""):
+    """Vista previa de una carpeta de un repositorio de GitHub: solo nombres, tipos y tamaños (nunca el contenido de los archivos).
+    Carpetas primero. Sin ruta, la raíz. Solo lectura, con la sesión del dueño."""
+    ruta = ruta if isinstance(ruta, str) else ""
+    ruta = ruta.strip("/")
+    trozos = [t for t in ruta.split("/")] if ruta else []
+    if not isinstance(repo, str) or not _REPO_OK.match(repo) or any(set(p) == {"."} for p in repo.split("/")) or len(ruta) > 500 or any(t in ("", ".", "..") or not _TROZO_OK.match(t) for t in trozos):
+        raise ErrorGitHub("web_gh_err_contenido_datos", 400)
+    token = _token()
+    if not token:
+        raise ErrorGitHub("web_gh_err_sesion", 401)
+    url = "/repos/%s/contents/%s" % (repo, urllib.parse.quote(ruta)) if ruta else "/repos/%s/contents" % repo
+    c, r = HTTP("GET", "https://api.github.com" + url, None, token)
+    if c == 401:
+        ALMACEN.borrar()
+        raise ErrorGitHub("web_gh_err_sesion", 401)
+    if c == 429:
+        raise ErrorGitHub("web_gh_err_limite", 429)
+    if c in (403, 404):  # sin permiso de «Contenido» en la app, repo vacío o ruta que ya no existe
+        raise ErrorGitHub("web_gh_err_contenido", 404)
+    if c != 200:
+        raise ErrorGitHub("web_gh_err_respuesta")
+    if isinstance(r, dict):  # la ruta era un archivo, no una carpeta
+        raise ErrorGitHub("web_gh_err_contenido_archivo", 400)
+    if not isinstance(r, list):
+        raise ErrorGitHub("web_gh_err_respuesta")
+    items = []
+    for x in r:
+        if isinstance(x, dict) and isinstance(x.get("name"), str) and x.get("type") in ("dir", "file", "symlink", "submodule"):
+            items.append({"nombre": x["name"], "tipo": x["type"], "kb": round(int(x.get("size") or 0) / 1024, 1) if x["type"] == "file" else 0})
+    items.sort(key=lambda i: (i["tipo"] != "dir", i["nombre"].lower()))
+    padre = "/".join(trozos[:-1]) if trozos else None
+    return {"repo": repo, "ruta": ruta, "padre": padre, "items": items[:TOPE_CONTENIDO], "mas": len(items) > TOPE_CONTENIDO}
 
 
 def estado():

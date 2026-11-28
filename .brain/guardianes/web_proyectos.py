@@ -29,7 +29,11 @@ ACCIONES = {"ver_proyectos": "lectura", "registrar_proyecto": "dueno", "simular_
             "github_estado": "dueno", "github_repos": "dueno",  # spec 097, fase 2: login local con GitHub, solo lectura; es la sesión del dueño, nadie más la usa
             "github_iniciar": "dueno", "github_sondear": "dueno", "github_salir": "dueno",
             "github_simular_clonado": "dueno", "github_clonar": "dueno", "github_parar_clonado": "dueno",
-            "github_simular_borrado": "dueno", "github_borrar": "dueno"}  # spec 097, fase 3: clonado y borrado de clones
+            "github_simular_borrado": "dueno", "github_borrar": "dueno",
+            "buscar_en_anadir": "dueno", "buscar_en_quitar": "dueno",  # spec 097, fase 3: clonado y borrado de clones
+            "github_contenido": "dueno",  # vista previa (solo nombres) de las carpetas de un repositorio de GitHub
+            "listar_carpetas": "dueno"}  # selector de carpetas dentro de la web: solo lista nombres de carpetas, no cambia nada
+TOPE_CARPETAS = 500  # carpetas que se enseñan como máximo en una lista
 GITHUB = {"github_estado": "estado", "github_repos": "repositorios", "github_iniciar": "iniciar", "github_sondear": "sondear",
           "github_salir": "salir"}  # acción -> función de github_login.py; nada de lo que llega de fuera elige otra cosa
 REALES = {"actualizar_real": "simular_actualizar", "instalar_real": "simular_instalar"}  # cada acción real exige su simulación hecha antes
@@ -37,6 +41,8 @@ VIDA_SIMULACION = 600  # segundos que vale una simulación para autorizar la acc
 USUARIO_LOCAL = {"nombre": "local", "rol": "dueno"}  # hoy, un solo usuario: el dueño
 NIVELES = ("ligero", "medio", "completo")
 ARCHIVO_PROYECTOS = ".brain/web_proyectos.json"
+ARCHIVO_BUSCAR_EN = ".brain/web_buscar_en.json"  # carpetas extra donde buscar clones ya existentes (solo se leen sus hijas)
+TOPE_BUSCAR_EN = 30
 ARCHIVO_ACTIVIDAD = ".brain/web_actividad.log"
 TOPE_RUTA = 500
 TOPE_NOMBRE = 60
@@ -124,6 +130,41 @@ def cargar_proyectos(raiz):
 
 def _guardar_proyectos(raiz, lista):
     _atomico(os.path.join(raiz, *ARCHIVO_PROYECTOS.split("/")), json.dumps({"proyectos": lista}, ensure_ascii=False, indent=2) + "\n")
+
+
+def cargar_buscar_en(raiz):
+    """Carpetas extra donde buscar clones (guardadas por el dueño); vacía si no hay archivo o está roto."""
+    try:
+        with open(os.path.join(raiz, *ARCHIVO_BUSCAR_EN.split("/")), encoding="utf-8") as f:
+            datos = json.load(f)
+        lista = datos.get("carpetas", []) if isinstance(datos, dict) else []
+        return [c for c in lista if isinstance(c, str) and c][:TOPE_BUSCAR_EN]
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def cambiar_buscar_en(raiz, ruta, quitar=False):
+    """Añade o quita una carpeta de la lista de búsqueda. (True, lista) o (False, clave de texto del motivo). Solo guarda texto."""
+    if not isinstance(ruta, str) or not ruta.strip() or "\x00" in ruta or len(ruta) > TOPE_RUTA:
+        return False, "web_err_ruta"
+    ruta = _sin_prefijo(ruta.strip())
+    if not os.path.isabs(ruta):
+        return False, "web_err_ruta"
+    ruta = os.path.abspath(ruta)
+    with CERROJO_REGISTRO:
+        lista = cargar_buscar_en(raiz)
+        if quitar:
+            lista = [c for c in lista if _clave(c) != _clave(ruta)]
+        else:
+            if not os.path.isdir(ruta):
+                return False, "web_err_no_existe"
+            if any(_clave(c) == _clave(ruta) for c in lista):
+                return False, "web_err_repetido"
+            if len(lista) >= TOPE_BUSCAR_EN:
+                return False, "web_err_datos"
+            lista.append(ruta)
+        _atomico(os.path.join(raiz, *ARCHIVO_BUSCAR_EN.split("/")), json.dumps({"carpetas": lista}, ensure_ascii=False, indent=2) + "\n")
+    return True, lista
 
 
 def _registrado(raiz, ruta):
@@ -602,17 +643,26 @@ def _github(raiz, usuario, accion, datos=None):
             import clonar_repos as cl
             res = getattr(cl, CLONADO[accion])(datos if isinstance(datos, dict) else {})
         else:
-            res = getattr(gh, GITHUB[accion])()
+            res = gh.contenido(datos.get("repo"), datos.get("ruta")) if accion == "github_contenido" else getattr(gh, GITHUB[accion])()
             if accion == "github_repos":
                 import clonar_repos as cl
                 res["carpeta"] = cl.carpeta_sugerida()
+                carp, regs, aqui = os.path.realpath(res["carpeta"]), [p["ruta"] for p in cargar_proyectos(raiz)], [os.path.dirname(os.path.abspath(raiz))] + cargar_buscar_en(raiz)
+                loc = cl.estados_locales(res["repos"], carp, regs, aqui)
+                par = cl.carpetas_parecidas(res["repos"], carp, loc, regs, aqui)
+                for r in res["repos"]:  # fase A: dónde está ya cada repositorio en este ordenador (None si no está) y, si no, una carpeta parecida
+                    r["local"] = loc.get(r["nombre"])
+                    r["parecida"] = par.get(r["nombre"])
+                    r["sin_arnes"] = bool(r["local"]) and not os.path.isdir(os.path.join(r["local"], ".brain"))  # clon sin Cerebro Vivo instalado
+                    # para la sección «De GitHub» de la pestaña Proyectos: solo se ofrece añadir lo que no es este repo ni está ya registrado
+                    r["anadible"] = bool(r["local"]) and _clave(r["local"]) != _clave(raiz) and not _registrado(raiz, r["local"])
     except gh.ErrorGitHub as e:
         anotar(raiz, usuario, accion, "", "error: " + e.clave)
         return e.codigo, {"error": e.texto()}
     except Exception as e:  # nunca se anota el mensaje: podría llevar algo sensible
         anotar(raiz, usuario, accion, "", "error: " + type(e).__name__)
         return 500, {"error": tp("web_gh_err_respuesta")}
-    if accion not in ("github_estado", "github_repos"):
+    if accion not in ("github_estado", "github_repos", "github_contenido"):
         anotar(raiz, usuario, accion, "", "ok")
     return 200, res
 
@@ -623,6 +673,32 @@ def estado_clonado(ident):
     return cl.estado(ident)
 
 
+def _unidades():
+    """Unidades de disco del ordenador (C:\\, F:\\…); fuera de Windows, la raíz."""
+    if hasattr(os, "listdrives"):
+        return [d for d in os.listdrives()]
+    letras = ["%s:\\" % c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+    return [d for d in letras if os.path.isdir(d)] or [os.path.abspath(os.sep)]
+
+
+def listar_carpetas(raiz, ruta=None, unidades=False):
+    """Selector de carpetas de la web. Devuelve (ok, dict | clave de error). Solo lee nombres de carpetas; nada se crea ni se cambia.
+    Sin ruta válida empieza en la carpeta que contiene este repo; `unidades` lista los discos."""
+    if unidades:
+        return True, {"ruta": "", "padre": None, "carpetas": [{"nombre": d, "ruta": d} for d in _unidades()[:TOPE_CARPETAS]]}
+    if not isinstance(ruta, str) or not ruta.strip() or len(ruta) > TOPE_RUTA or not os.path.isabs(ruta) or not os.path.isdir(ruta):
+        ruta = os.path.dirname(os.path.abspath(raiz))
+    ruta = os.path.abspath(ruta)
+    try:
+        nombres = [n for n in os.listdir(ruta) if not n.startswith((".", "$")) and os.path.isdir(os.path.join(ruta, n))]
+    except OSError:
+        return False, "web_err_carpeta_sin_acceso"
+    nombres.sort(key=str.lower)
+    padre = os.path.dirname(ruta)
+    return True, {"ruta": ruta, "padre": padre if padre != ruta else "", "carpetas": [{"nombre": n, "ruta": os.path.join(ruta, n)} for n in nombres[:TOPE_CARPETAS]],
+                  "mas": len(nombres) > TOPE_CARPETAS}
+
+
 def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
     """Única puerta de entrada. Devuelve (código HTTP, dict). Comprueba la acción y el permiso, y anota lo que no es solo mirar."""
     datos = datos if isinstance(datos, dict) else {}
@@ -631,7 +707,10 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
     if not permitido(usuario, accion):
         anotar(raiz, usuario, accion, ruta, "denegado")
         return 403, {"error": tp("web_err_permiso")}
-    if accion in GITHUB or accion in CLONADO:  # no depende de ningún proyecto; el token nunca se anota ni se devuelve
+    if accion == "listar_carpetas":
+        ok, res = listar_carpetas(raiz, datos.get("ruta"), datos.get("unidades") is True)
+        return (200, res) if ok else (400, {"error": tp(res)})
+    if accion in GITHUB or accion in CLONADO or accion == "github_contenido":  # no depende de ningún proyecto; el token nunca se anota ni se devuelve
         return _github(raiz, usuario, accion, datos)
     if not es_repo_arnes(raiz):
         return 409, {"error": tp("web_err_no_repo")}
@@ -640,11 +719,15 @@ def ejecutar(raiz, usuario, accion, ruta=None, datos=None):
             return parar_tarea(raiz, usuario, datos.get("id"))
         if accion == "ver_proyectos":
             return 200, {"rol": usuario["rol"], "version_repo": _version_repo(raiz),
-                         "proyectos": [info(raiz, p) for p in cargar_proyectos(raiz)]}
+                         "proyectos": [info(raiz, p) for p in cargar_proyectos(raiz)], "buscar_en": cargar_buscar_en(raiz)}
         if accion == "registrar_proyecto":
             ok, res = registrar(raiz, datos.get("ruta"), datos.get("nombre"))
             anotar(raiz, usuario, accion, datos.get("ruta") if isinstance(datos.get("ruta"), str) else "", "ok" if ok else res)
             return (200, {"proyecto": res}) if ok else (400, {"error": tp(res)})
+        if accion in ("buscar_en_anadir", "buscar_en_quitar"):
+            ok, res = cambiar_buscar_en(raiz, datos.get("ruta"), accion == "buscar_en_quitar")
+            anotar(raiz, usuario, accion, datos.get("ruta") if isinstance(datos.get("ruta"), str) else "", "ok" if ok else res)
+            return (200, {"buscar_en": res}) if ok else (400, {"error": tp(res)})
         proyecto = _registrado(raiz, ruta)
         if not proyecto:
             anotar(raiz, usuario, accion, ruta if isinstance(ruta, str) else "", "proyecto no registrado")

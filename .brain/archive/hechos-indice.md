@@ -57,3 +57,6 @@
 | 44 | Revisión de contenido de `.brain/` (spec 048, arnés 1.50.0 y 1.50.1, `/revisar-contenido`): probado por Darwin con una pasada real refutada por otra IA | 2026-11-14 | archive/hechos.md |
 | 46 | Búsqueda local en la memoria (spec 049, arnés 1.51.0, `buscar.py` y `/buscar-en-la-memoria`): probado por Darwin con «heredoc» | 2026-11-14 | archive/hechos.md |
 | 53 | Página pública al día con el arnés 1.51.0, con pestaña «Instalar» y botón «Descargar ZIP» (es/en): probada por Darwin | 2026-11-14 | archive/hechos.md |
+| 69 (fase 3) | Clonado y borrado de clones desde la web (spec 097, v1.72.0 y v1.73.0): probado por Darwin con Duoplanning | 2026-11-28 | archive/hechos.md |
+| 69 (interfaz web) | Web local en tres columnas, selector de carpetas, vista previa de repos y arreglo del cuelgue (spec 097 §16 y spec 098, v1.74.0 a v1.82.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
+| 69 (fase B) | Árbol de archivos de cada proyecto en la web, solo lectura y sin secretos (spec 097 §16, v1.83.0): probado por Darwin | 2026-11-28 | archive/hechos.md |

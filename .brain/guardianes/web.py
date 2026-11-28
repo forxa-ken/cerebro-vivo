@@ -7,11 +7,13 @@ Uso:
   python .brain/guardianes/web.py --puerto 8765  puerto fijo (por defecto, uno libre)
   python .brain/guardianes/web.py --no-abrir     no abre el navegador; muestra la dirección
 Cada arranque crea una clave al azar que va en la dirección: sin ella, ninguna petición se atiende, y una página abierta en
-otra pestaña no puede leer ni mandar órdenes. Los documentos se leen solo de `.brain/` (`.md` y `decisions.log`). Lo único que escribe es la
+otra pestaña no puede leer ni mandar órdenes. Los documentos se leen solo de `.brain/` (`.md` y `decisions.log`); el árbol de
+archivos de un proyecto registrado (spec 097 §16, fase B) es de solo lectura, no sale del proyecto y nunca muestra secretos. Lo único que escribe es la
 lista de proyectos, la actividad de la web y, con confirmación y tras simular, instalar o actualizar un proyecto registrado
 (`web_proyectos.py`). Las simulaciones no cambian ningún proyecto. No sube nada.
 Solo librería estándar."""
 
+import fnmatch
 import hmac
 import http.server
 import json
@@ -112,6 +114,118 @@ def lista(raiz, carpeta):
     return sorted(salida)
 
 
+def raiz_proyecto(raiz, p):
+    """Carpeta del proyecto registrado `p` (spec 097 §16, fase C); `raiz` si `p` va vacío; None si no está registrado o no existe."""
+    if not p:
+        return raiz
+    r = _capa._registrado(raiz, p)
+    return os.path.realpath(r["ruta"]) if r and os.path.isdir(r["ruta"]) else None
+
+
+def titulo_doc(ruta, defecto):
+    """Primer título `# …` de un documento (solo mira el principio); si no hay, `defecto`."""
+    try:
+        with open(ruta, "rb") as f:
+            for linea in f.read(2048).decode("utf-8", errors="replace").splitlines():
+                if linea.startswith("# "):
+                    return linea[2:].strip()[:120] or defecto
+    except OSError:
+        pass
+    return defecto
+
+
+def lista_titulos(raiz, carpeta):
+    """Como `lista`, pero cada documento con su título y su subcarpeta: [{r, t, g}]; None si la carpeta no es de la lista."""
+    rutas = lista(raiz, carpeta)
+    if rutas is None:
+        return None
+    base = CARPETAS[carpeta]
+    salida = []
+    for r in rutas:
+        nombre = r.rsplit("/", 1)[-1]
+        sub = r[len(base) + 1:].rsplit("/", 1)[0] if r.startswith(base + "/") and "/" in r[len(base) + 1:] else ""
+        salida.append({"r": r, "t": titulo_doc(os.path.join(raiz, *r.split("/")), nombre), "g": sub})
+    return salida
+
+
+OMITIR_ARBOL = {".git", "node_modules", "__pycache__"}
+SECRETOS = (".env*", "*.pem", "*.key", "id_rsa*", "id_ed25519*", "id_ecdsa*", "id_dsa*", "credentials*", "*.token",
+            "*.p12", "*.pfx", "*.keystore", "*.jks")  # regla 7: nunca se listan ni se abren, aunque sean de Darwin
+TOPE_ENTRADAS = 500        # entradas por carpeta en el árbol
+TOPE_ARCHIVO = 200_000     # bytes que se muestran de un archivo; el resto se corta
+
+
+def es_secreto(nombre):
+    n = nombre.lower()
+    return any(fnmatch.fnmatchcase(n, m) for m in SECRETOS)
+
+
+def ruta_en_proyecto(base, rel):
+    """Ruta real de `rel` dentro de la carpeta `base` (spec 097 §16, fase B), o None si sale de ella (`..`, ruta absoluta,
+    enlace o unión que apunta fuera), pasa por una carpeta omitida o es un archivo de secretos. `rel` vacío es la propia base."""
+    if rel is None or "\x00" in rel or len(rel) > 1000:
+        return None
+    rel = rel.replace("\\", "/").strip("/")
+    partes = [x for x in rel.split("/") if x not in ("", ".")] if rel else []
+    if any(x == ".." or ":" in x or x.lower() in OMITIR_ARBOL or es_secreto(x) for x in partes):
+        return None
+    base = os.path.realpath(base)
+    ruta = os.path.realpath(os.path.join(base, *partes))
+    try:
+        if os.path.commonpath([base, ruta]) != base:
+            return None
+    except ValueError:
+        return None
+    if ruta != base and any(x.lower() in OMITIR_ARBOL or es_secreto(x) for x in os.path.relpath(ruta, base).split(os.sep)):
+        return None  # un enlace dentro del proyecto que apunta a `.git` o a un secreto tampoco vale
+    return ruta
+
+
+def arbol_carpeta(base, rel):
+    """Lo que hay en una carpeta del proyecto, sin bajar más (se abre al pulsar): {d, carpetas, archivos, mas}; None si no vale."""
+    ruta = ruta_en_proyecto(base, rel)
+    if ruta is None or not os.path.isdir(ruta):
+        return None
+    base = os.path.realpath(base)
+    carpetas, archivos, mas = [], [], False
+    try:
+        entradas = sorted(os.scandir(ruta), key=lambda e: e.name.lower())
+    except OSError:
+        entradas = []
+    for e in entradas:
+        if e.name.lower() in OMITIR_ARBOL or es_secreto(e.name):
+            continue
+        try:
+            real = os.path.realpath(e.path)
+            if os.path.commonpath([base, real]) != base:
+                continue  # enlace que sale del proyecto: ni se lista
+            carpeta = os.path.isdir(real)
+            tam = 0 if carpeta else os.path.getsize(real)
+        except (OSError, ValueError):
+            continue
+        if len(carpetas) + len(archivos) >= TOPE_ENTRADAS:
+            mas = True
+            break
+        r = os.path.relpath(os.path.join(ruta, e.name), base).replace(os.sep, "/")
+        (carpetas if carpeta else archivos).append({"n": e.name, "r": r} if carpeta else {"n": e.name, "r": r, "kb": -(-tam // 1024)})
+    d = "" if ruta == base else os.path.relpath(ruta, base).replace(os.sep, "/")
+    return {"d": d, "carpetas": carpetas, "archivos": archivos, "mas": mas}
+
+
+def leer_archivo(base, rel):
+    """Un archivo del proyecto, solo para mirar: {r, texto, binario, cortado, kb}; None si no vale. Los binarios no se abren."""
+    ruta = ruta_en_proyecto(base, rel)
+    if ruta is None or not os.path.isfile(ruta) or es_secreto(os.path.basename(ruta)):
+        return None
+    tam = os.path.getsize(ruta)
+    with open(ruta, "rb") as f:
+        datos = f.read(TOPE_ARCHIVO)
+    binario = b"\x00" in datos[:8192]
+    return {"r": os.path.relpath(ruta, os.path.realpath(base)).replace(os.sep, "/"), "kb": -(-tam // 1024),
+            "binario": binario, "cortado": tam > TOPE_ARCHIVO,
+            "texto": "" if binario else datos.decode("utf-8", errors="replace")}
+
+
 def medir(raiz, que):
     """Salida de `medir.py` con una opción de la lista cerrada; None si `que` no está en la lista."""
     opcion = MEDIR.get(que)
@@ -138,39 +252,118 @@ PAGINA = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8"><me
 header{padding:12px 16px;border-bottom:1px solid var(--b);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 h1{font-size:17px;margin:0}nav{display:flex;gap:6px;flex-wrap:wrap}
 button,input{font:inherit;color:inherit;background:var(--c);border:1px solid var(--b);border-radius:6px;padding:6px 10px}
-button{cursor:pointer}button.on{background:var(--a);color:var(--f);border-color:var(--a)}
-main{display:grid;grid-template-columns:minmax(200px,280px) 1fr;gap:12px;padding:12px 16px}
-@media(max-width:700px){main{grid-template-columns:1fr}}
+button{cursor:pointer;box-shadow:0 3px 0 var(--b);transition:transform .06s,box-shadow .06s,background .15s}
+button:hover{border-color:var(--a);box-shadow:0 3px 0 var(--a)}
+button:active{transform:translateY(3px);box-shadow:none;background:var(--a);color:var(--f)}
+button:disabled{opacity:.5;cursor:wait;box-shadow:none}
+button.on{background:var(--a);color:var(--f);border-color:var(--a)}button.on:active{filter:brightness(.85)}
+#vel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+#caja{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:16px;width:min(640px,100vw);max-height:92vh;display:flex;flex-direction:column;gap:10px}
+#caja .lista{overflow:auto;border:1px solid var(--b);border-radius:6px;min-height:120px;max-height:45vh}
+#caja .barra{display:flex;gap:8px;flex-wrap:wrap}#caja .ruta{font-weight:600;overflow-wrap:anywhere}
+.fila{padding:10px 12px;border-bottom:1px solid var(--b);cursor:pointer}.fila:hover{background:var(--f)}.fila:active{background:var(--a);color:var(--f)}
+#aviso{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--a);color:var(--f);padding:10px 14px;border-radius:8px;z-index:20;overflow-wrap:anywhere;font-weight:600}
+main{display:grid;grid-template-columns:minmax(180px,250px) minmax(180px,260px) 1fr;gap:12px;padding:12px 16px}
+main.cerebro{grid-template-columns:minmax(200px,280px) 1fr}main.cerebro #lado{display:none}
+@media(max-width:700px){main,main.cerebro{grid-template-columns:1fr}}
 aside,section{background:var(--c);border:1px solid var(--b);border-radius:8px;padding:12px;overflow:auto;max-height:80vh}
-aside a{display:block;padding:3px 0;color:var(--a);cursor:pointer;word-break:break-all}
+aside a{display:block;padding:3px 0;color:var(--a);cursor:pointer;overflow-wrap:break-word}
 pre{white-space:pre-wrap;word-break:break-word;margin:0;font:13px/1.5 ui-monospace,Consolas,monospace}
 .m{opacity:.7;font-size:13px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}aside input,aside select{width:100%%;margin:6px 0}
+.g{font-size:12px;opacity:.7;margin:12px 0 2px;text-transform:uppercase;letter-spacing:.04em}aside a{line-height:1.35;padding:4px 0}
+#pri button{font-size:16px;padding:7px 18px;font-weight:600}
+#modos{padding:8px 16px;border-bottom:1px solid var(--b)}#franja{padding:8px 16px;font-weight:600;border-bottom:1px solid var(--b)}#franja:empty{display:none}
+aside a.sel{font-weight:700;text-decoration:underline}.hijos{margin-left:12px;padding-left:8px;border-left:1px solid var(--b)}
+aside input[type=search]{margin:0 0 8px}aside strong{display:block;margin:6px 0}section a{color:var(--a);cursor:pointer}
+.md{max-width:88ch;line-height:1.65}.md h1{font-size:22px;margin:0 0 12px}.md h2{font-size:18px;margin:22px 0 8px;border-bottom:1px solid var(--b);padding-bottom:4px}
+.md h3{font-size:16px;margin:18px 0 6px}.md h4,.md h5,.md h6{font-size:15px;margin:14px 0 4px}.md p{margin:8px 0}
+.md ul,.md ol{margin:6px 0;padding-left:22px}.md li{margin:3px 0}.md blockquote{margin:8px 0;padding:2px 12px;border-left:3px solid var(--a);opacity:.85}
+.md code{font:13px ui-monospace,Consolas,monospace;background:var(--f);border:1px solid var(--b);border-radius:4px;padding:0 4px}
+.md pre{background:var(--f);border:1px solid var(--b);border-radius:6px;padding:10px;overflow:auto}.md pre code{border:0;padding:0;background:none}
+.md table{border-collapse:collapse;margin:10px 0;display:block;overflow:auto}.md th,.md td{border:1px solid var(--b);padding:5px 9px;text-align:left;vertical-align:top}
+.md th{background:var(--f)}.md hr{border:0;border-top:1px solid var(--b);margin:16px 0}.md a{color:var(--a)}
 </style></head><body>
-<header><h1>Cerebro Vivo</h1><nav id="nav"></nav><span class="m" id="ro"></span></header>
-<main><aside id="lado"></aside><section id="cuerpo"></section></main>
+<header><h1>Cerebro Vivo</h1><span class="m" id="ro"></span></header>
+<div id="modos"><nav id="pri"></nav></div><div id="franja"></div>
+<main class="cerebro"><aside id="ind"></aside><aside id="lado"></aside><section id="cuerpo"></section></main>
 <script>
 const K=new URLSearchParams(location.search).get('k')||'';let T={};
 async function api(p){const r=await fetch(p,{headers:{'X-Clave':K}});if(!r.ok){let m=T.web_error||'error';try{m=(await r.clone().json()).error||m}catch(e){}throw new Error(m)}return r}
 const $=id=>document.getElementById(id);
 function limpia(n){while(n.firstChild)n.removeChild(n.firstChild)}
 function pre(txt){const p=document.createElement('pre');p.textContent=txt;limpia($('cuerpo'));$('cuerpo').appendChild(p);$('cuerpo').scrollIntoView()}
-function marca(id){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}
+function marca(id){document.querySelectorAll('aside a:not(.pr)').forEach(a=>a.classList.toggle('sel',a.dataset.id===id))}
+function marcaProy(r){document.querySelectorAll('aside a.pr').forEach(a=>a.classList.toggle('sel',a.dataset.ruta===r))}
 function enlace(txt,fn){const a=document.createElement('a');a.textContent=txt;a.onclick=fn;return a}
-async function doc(r){try{pre(await (await api('/api/doc?r='+encodeURIComponent(r))).text())}catch(e){pre(e.message)}}
-async function inicio(){marca('inicio');limpia($('lado'));try{const e=await (await api('/api/estado')).json();
- const L=[T.web_pendientes,'',e.pendientes,'',T.web_registro,e.registro,''];
- if(e.sin_commitear!==null)L.push(T.web_sin_commitear+' '+e.sin_commitear);
- if(e.sin_subir!==null)L.push(T.web_sin_subir+' '+e.sin_subir);pre(L.join('\\n'))}catch(x){pre(x.message)}}
-async function carpeta(c){marca(c);limpia($('lado'));pre(T.web_cargando);try{const l=await (await api('/api/lista?c='+c)).json();
- limpia($('lado'));l.forEach(r=>$('lado').appendChild(enlace(r.replace('.brain/',''),()=>doc(r))));
- if(l.length===1)doc(l[0]);else pre(l.length?T.web_elige:T.web_vacio)}catch(x){pre(x.message)}}
-async function buscar(q){if(!q.trim())return;marca('buscar');limpia($('lado'));pre(T.web_cargando);try{
- const l=await (await api('/api/buscar?q='+encodeURIComponent(q))).json();limpia($('lado'));
- l.forEach(r=>$('lado').appendChild(enlace(r.titulo+' · '+r.archivo.replace('.brain/',''),()=>doc(r.archivo))));
- pre(l.length?T.web_elige:T.web_sin_resultados)}catch(x){pre(x.message)}}
-async function medir(q){marca('medir');limpia($('lado'));['skills','fabrica','ritual'].forEach(n=>$('lado').appendChild(enlace(T['web_medir_'+n],()=>medir(n))));
- pre(T.web_cargando+' '+T['web_medir_'+q]);try{pre(await (await api('/api/medir?q='+q)).text())}catch(x){pre(x.message)}}
+function nodo(txt,id,fn){const a=enlace(txt,fn);a.dataset.id=id;return a}
+function carp(txt,cargar){const d=el('div'),a=enlace('▸ '+txt,null),h=el('div');h.className='hijos';h.style.display='none';let hecho=false;
+ a.onclick=async()=>{const ab=h.style.display==='none';h.style.display=ab?'block':'none';a.textContent=(ab?'▾ ':'▸ ')+txt;
+  if(ab&&!hecho){hecho=true;h.textContent=T.web_cargando;try{const n=await cargar();limpia(h);n.forEach(x=>h.appendChild(x));if(!n.length)h.appendChild(el('div',T.web_vacio)).className='m'}catch(x){hecho=false;h.textContent=x.message}}};
+ d.appendChild(a);d.appendChild(h);return d}
+async function hijosDe(c){const l=await (await api('/api/lista?c='+c+'&t=1'+qp())).json();const out=[],gr={};
+ l.forEach(x=>{const f=nodo(x.t,x.r,()=>doc(x.r));f.title=x.r.replace('.brain/','');
+  if(x.g){let k=gr[x.g];if(!k){k=gr[x.g]=[];out.push(carp(x.g.replace(/\\//g,' / '),async()=>k))}k.push(f)}else out.push(f)});return out}
+function arbol(cont){cont.appendChild(nodo(T.web_inicio,'inicio',inicio));
+ ['decisiones','lecciones','specs','biblioteca','respuestas'].forEach(c=>cont.appendChild(carp(T['web_c_'+c],()=>hijosDe(c))));
+ if(modo==='cerebro')cont.appendChild(carp(T.web_medir,async()=>['skills','fabrica','ritual'].map(n=>nodo(T['web_medir_'+n],'medir-'+n,()=>medir(n)))))}
+function buscador(cont){const f=document.createElement('input');f.type='search';f.placeholder=T.web_buscar;f.onkeydown=e=>{if(e.key==='Enter')buscar(f.value)};cont.appendChild(f)}
+let P='';
+const qp=()=>P?'&p='+encodeURIComponent(P):'';
+function mostrar(n){limpia($('cuerpo'));$('cuerpo').appendChild(n);$('cuerpo').scrollTop=0;$('cuerpo').scrollIntoView()}
+const RI=/(\\*\\*[^*]+\\*\\*|`[^`]+`|\\[[^\\]]+\\]\\([^)]+\\))/;
+function inl(p,t){t.split(RI).forEach(x=>{if(!x)return;
+ if(x.length>4&&x.slice(0,2)==='**'&&x.slice(-2)==='**'){p.appendChild(el('strong',x.slice(2,-2)))}
+ else if(x.length>2&&x[0]==='`'&&x.slice(-1)==='`'){p.appendChild(el('code',x.slice(1,-1)))}
+ else if(x[0]==='['&&x.indexOf('](')>0){const k=x.lastIndexOf('](');const u=x.slice(k+2,-1).trim();
+  if(u.indexOf('https://')===0){const a=el('a',x.slice(1,k));a.href=u;a.target='_blank';a.rel='noopener noreferrer';p.appendChild(a)}else p.appendChild(el('span',x.slice(1,k)))}
+ else p.appendChild(document.createTextNode(x))})}
+function md(txt){const c=el('div');c.className='md';const L=txt.split(/\\r?\\n/);let i=0;  // los .md con saltos de línea de Windows (CRLF) colgaban la página: el título no casaba y el bucle no avanzaba
+ const cel=s=>s.trim().replace(/^\\||\\|$/g,'').split('|').map(z=>z.trim());
+ const sep=s=>/^\\s*\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?\\s*$/.test(s);
+ const esp=s=>/^(\\s*)([-*]|\\d+\\.)\\s+/.test(s);
+ while(i<L.length){const l=L[i];
+  if(!l.trim()){i++;continue}
+  if(l.trim().slice(0,3)==='```'){const b=[];i++;while(i<L.length&&L[i].trim().slice(0,3)!=='```'){b.push(L[i]);i++}i++;const pr=el('pre'),co=el('code',b.join('\\n'));pr.appendChild(co);c.appendChild(pr);continue}
+  const h=/^(#{1,6})\\s+(.*)$/.exec(l);if(h){const e=el('h'+h[1].length);inl(e,h[2]);c.appendChild(e);i++;continue}
+  if(/^\\s*(-{3,}|\\*{3,})\\s*$/.test(l)){c.appendChild(el('hr'));i++;continue}
+  if(l.indexOf('|')>=0&&i+1<L.length&&sep(L[i+1])){const t=el('table'),th=el('thead'),tb=el('tbody'),r0=el('tr');cel(l).forEach(z=>{const d=el('th');inl(d,z);r0.appendChild(d)});th.appendChild(r0);i+=2;
+   while(i<L.length&&L[i].indexOf('|')>=0&&L[i].trim()){const r=el('tr');cel(L[i]).forEach(z=>{const d=el('td');inl(d,z);r.appendChild(d)});tb.appendChild(r);i++}
+   t.appendChild(th);t.appendChild(tb);c.appendChild(t);continue}
+  if(esp(l)){const ord=/^\\s*\\d+\\./.test(l),u=el(ord?'ol':'ul');while(i<L.length&&esp(L[i])){const m=/^(\\s*)([-*]|\\d+\\.)\\s+(.*)$/.exec(L[i]);const li=el('li');inl(li,m[3]);li.style.marginLeft=(Math.min(Math.floor(m[1].length/2),4)*16)+'px';u.appendChild(li);i++}c.appendChild(u);continue}
+  if(l.trim()[0]==='>'){const b=el('blockquote'),t=[];while(i<L.length&&L[i].trim()[0]==='>'){t.push(L[i].trim().replace(/^>\\s?/,''));i++}inl(b,t.join(' '));c.appendChild(b);continue}
+  const t=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}\\s|```)/.test(L[i].trim())&&!esp(L[i])&&L[i].trim()[0]!=='>'&&!(L[i].indexOf('|')>=0&&i+1<L.length&&sep(L[i+1]))){t.push(L[i].trim());i++}
+  if(!t.length){t.push(l.trim());i++}  // red de seguridad: cada vuelta consume al menos una línea, pase lo que pase
+  const p=el('p');inl(p,t.join(' '));c.appendChild(p)}
+ return c}
+async function doc(r){marca(r);try{const t=await (await api('/api/doc?r='+encodeURIComponent(r)+qp())).text();if(/\\.md$/.test(r))mostrar(md(t));else pre(t)}catch(e){pre(e.message)}}
+async function inicio(){marca('inicio');try{const e=await (await api('/api/estado?'+qp().slice(1))).json();
+ if(P&&!e.pendientes&&!e.registro){pre(T.web_sin_brain);return}
+ const L=['## '+T.web_pendientes,'',e.pendientes,'','## '+T.web_registro,'',e.registro,'','## Git',''];
+ if(e.sin_commitear!==null)L.push('- '+T.web_sin_commitear+' **'+e.sin_commitear+'**');
+ if(e.sin_subir!==null)L.push('- '+T.web_sin_subir+' **'+e.sin_subir+'**');mostrar(md(L.join('\\n')))}catch(x){pre(x.message)}}
+async function buscar(q){if(!q.trim())return;marca('');pre(T.web_cargando);try{
+ const l=await (await api('/api/buscar?q='+encodeURIComponent(q)+qp())).json();
+ if(!l.length){pre(T.web_sin_resultados);return}
+ const d=el('div');l.forEach(r=>{const a=enlace(r.titulo,()=>doc(r.archivo));a.style.display='block';a.title=r.archivo.replace('.brain/','');d.appendChild(a);d.appendChild(el('div',r.archivo.replace('.brain/',''))).className='m'});
+ mostrar(d)}catch(x){pre(x.message)}}
+async function medir(q){marca('medir-'+q);
+ pre(T.web_cargando+' '+T['web_medir_'+q]);try{pre((P?T.web_medir_solo_cerebro+'\\n\\n':'')+await (await api('/api/medir?q='+q)).text())}catch(x){pre(x.message)}}
+let modo='cerebro',PROY=null;
+function barra(){const ind=$('ind'),lado=$('lado');limpia(lado);document.querySelector('main').className=modo;$('franja').textContent=modo==='proyectos'?T.web_proy_mios:'';
+ if(modo==='cerebro'){limpia(ind);buscador(ind);arbol(ind)}
+ else if(PROY){buscador(lado);lado.appendChild(el('strong',PROY.nombre));lado.appendChild(nodo(T.web_proy_sub,'ficha',()=>ficha(PROY,'resumen')));arbol(lado);
+  lado.appendChild(carp(T.web_arbol,()=>hijosArbol('')))}}
+async function hijosArbol(d){const j=await (await api('/api/arbol?d='+encodeURIComponent(d)+qp())).json();
+ const out=j.carpetas.map(c=>carp(c.n,()=>hijosArbol(c.r)));
+ j.archivos.forEach(f=>{const a=nodo(f.n,'f:'+f.r,()=>verArchivo(f.r));a.title=f.r+' · '+tam(f.kb);out.push(a)});
+ if(j.mas){const m=el('div',T.web_arbol_mas);m.className='m';out.push(m)}return out}
+async function verArchivo(r){marca('f:'+r);pre(T.web_cargando);try{const j=await (await api('/api/archivo?r='+encodeURIComponent(r)+qp())).json();
+ if(j.binario){pre(r+'\\n\\n'+T.web_arbol_binario.replace('SS',tam(j.kb)));return}
+ const aviso=j.cortado?T.web_arbol_cortado.replace('SS',tam(j.kb)):'';
+ if(/\\.md$/i.test(r)){const n=md(j.texto);if(aviso)n.insertBefore(el('p',aviso),n.firstChild);mostrar(n)}else pre((aviso?aviso+'\\n\\n':'')+r+'\\n\\n'+j.texto)}catch(x){pre(x.message)}}
+function pestana(m){modo=m;PROY=null;P='';document.querySelectorAll('#pri button').forEach(b=>b.classList.toggle('on',b.dataset.id===m));barra();if(m==='cerebro')inicio();else proyectos()}
+function entrar(p){PROY=p;P=p.ruta;barra();marcaProy(p.ruta);ficha(p,'resumen')}
 function el(t,txt,fn){const e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(fn)e.onclick=fn;return e}
 async function post(a,d){const t=await (await api('/api/token?a='+a)).json();d.accion=a;d.token=t.token;
  const r=await fetch('/api/accion',{method:'POST',headers:{'X-Clave':K,'Content-Type':'application/json'},body:JSON.stringify(d)});
@@ -192,7 +385,7 @@ function tareas(p,c,s){c.appendChild(el('button',T.web_tarea_pruebas,()=>tarea(p
  c.appendChild(el('div'));c.appendChild(ch);c.appendChild(tx);
  c.appendChild(el('button',T.web_tarea_cerrar,()=>{if(!ch.value.trim()||!tx.value.trim())return;tarea(p,'tarea_cerrar',{chat:ch.value,texto:tx.value},s,T.web_confirma_cerrar+'\\n'+ch.value+' | '+tx.value)}));
  s.textContent=T.web_simular_ayuda}
-function ficha(p,tab){const c=panel(p,tab);const s=el('pre');
+function ficha(p,tab){marca('ficha');const c=panel(p,tab);const s=el('pre');
  if(tab==='resumen')s.textContent=[p.nombre,p.ruta,'',T.web_version+' '+(p.version||T.web_sin_arnes),T.web_nivel+' '+(p.nivel||'-'),T.web_version_repo+' '+p.version_repo,p.atrasado?T.web_atrasado:T.web_al_dia].join('\\n')+(p.existe?'':'\\n'+T.web_err_no_existe);
  else if(tab==='pendientes')s.textContent=p.pendientes||T.web_sin_pendientes;
  else if(tab==='tareas')tareas(p,c,s);
@@ -202,15 +395,77 @@ function ficha(p,tab){const c=panel(p,tab);const s=el('pre');
   c.appendChild(el('button',T.web_simular,()=>simular(p,'simular_instalar',{nivel:n.value},s)));
   c.appendChild(el('button',T.web_real_instalar,()=>real(p,'instalar_real',{nivel:n.value},s,T.web_confirma_instalar)));s.textContent=T.web_simular_ayuda}
  c.appendChild(s)}
-async function proyectos(){marca('proyectos');limpia($('lado'));pre(T.web_cargando);try{
- const d=await (await api('/api/proyectos')).json();limpia($('lado'));
- d.proyectos.forEach(p=>$('lado').appendChild(enlace(p.nombre+(p.atrasado?' \u26a0':''),()=>ficha(p,'resumen'))));
- const f=el('input');f.placeholder=T.web_ruta;$('lado').appendChild(f);
- $('lado').appendChild(el('button',T.web_anadir,async()=>{if(!f.value.trim())return;if(!confirm(T.web_confirma_anadir+'\\n'+f.value))return;
-  try{await post('registrar_proyecto',{ruta:f.value});await proyectos()}catch(x){pre(x.message)}}));
+function aviso(txt){let a=$('aviso');if(!a){a=el('div');a.id='aviso';document.body.appendChild(a)}a.textContent=txt;a.style.display='block';clearTimeout(a.t);a.t=setTimeout(()=>{a.style.display='none'},6000)}
+function ventana(){const v=el('div');v.id='vel';const c=el('div');c.id='caja';v.appendChild(c);document.body.appendChild(v);
+ const cerrar=()=>{v.remove();document.removeEventListener('keydown',tecla)};const tecla=e=>{if(e.key==='Escape')cerrar()};
+ document.addEventListener('keydown',tecla);v.onclick=e=>{if(e.target===v)cerrar()};return {c:c,cerrar:cerrar}}
+function previa(repo){const w=ventana(),c=w.c;
+ async function ir(ruta){limpia(c);c.appendChild(el('strong',T.web_prev_titulo+' '+repo));const ay=el('div',T.web_prev_ayuda);ay.className='m';c.appendChild(ay);
+  const cg=el('div',T.web_prev_cargando);c.appendChild(cg);let j;
+  try{j=await post('github_contenido',{repo:repo,ruta:ruta})}catch(x){cg.textContent=x.message;const b=el('div');b.className='barra';if(ruta)b.appendChild(el('button',T.web_prev_raiz,()=>ir('')));b.appendChild(el('button',T.web_prev_cerrar,w.cerrar));c.appendChild(b);return}
+  cg.remove();const r=el('div',j.ruta||T.web_prev_raiz);r.className='ruta';c.appendChild(r);
+  const t=el('div');t.className='barra';if(j.padre!==null)t.appendChild(el('button',T.web_prev_subir,()=>ir(j.padre)));c.appendChild(t);
+  const l=el('div');l.className='lista';j.items.forEach(f=>{const dir=f.tipo==='dir';
+   const x=el('div',(dir?'\U0001F4C1 ':'\U0001F4C4 ')+f.nombre+(dir?'':' · '+tam(f.kb)),dir?()=>ir(j.ruta?j.ruta+'/'+f.nombre:f.nombre):undefined);x.className='fila'+(dir?'':' m');l.appendChild(x)});
+  if(!j.items.length){const m=el('div',T.web_prev_vacia);m.className='fila m';l.appendChild(m)}c.appendChild(l);
+  if(j.mas)c.appendChild(el('div',T.web_prev_mas)).className='m';
+  const p=el('div');p.className='barra';p.appendChild(el('button',T.web_prev_cerrar,w.cerrar));c.appendChild(p)}
+ ir('')}
+function conVer(a,r){const d=el('div');a.style.display='inline';d.appendChild(a);const v=enlace(T.web_prev_ver,()=>previa(r.nombre));v.style.display='inline';v.style.fontSize='12px';v.style.marginLeft='10px';d.appendChild(v);return d}
+function examinar(campo){return el('button',T.web_examinar,()=>selector(campo))}
+function selector(campo){const v=el('div');v.id='vel';const c=el('div');c.id='caja';v.appendChild(c);document.body.appendChild(v);
+ const cerrar=()=>{v.remove();document.removeEventListener('keydown',tecla)};const tecla=e=>{if(e.key==='Escape')cerrar()};
+ document.addEventListener('keydown',tecla);v.onclick=e=>{if(e.target===v)cerrar()};
+ async function ir(datos){limpia(c);c.appendChild(el('strong',T.web_sel_titulo));const ay=el('div',T.web_sel_ayuda);ay.className='m';c.appendChild(ay);
+  let j;try{j=await post('listar_carpetas',datos)}catch(x){c.appendChild(el('div',x.message));const b=el('div');b.className='barra';b.appendChild(el('button',T.web_sel_unidades,()=>ir({unidades:true})));b.appendChild(el('button',T.web_sel_cancelar,cerrar));c.appendChild(b);return}
+  const e=el('div');e.appendChild(el('span',T.web_sel_estas+' '));const r=el('span',j.ruta||T.web_sel_unidades);r.className='ruta';e.appendChild(r);c.appendChild(e);
+  const t=el('div');t.className='barra';if(j.ruta)t.appendChild(el('button',T.web_sel_subir,()=>ir(j.padre?{ruta:j.padre}:{unidades:true})));if(j.ruta)t.appendChild(el('button',T.web_sel_unidades,()=>ir({unidades:true})));c.appendChild(t);
+  const l=el('div');l.className='lista';j.carpetas.forEach(f=>{const x=el('div','\U0001F4C1 '+f.nombre,()=>ir({ruta:f.ruta}));x.className='fila';l.appendChild(x)});
+  if(!j.carpetas.length){const m=el('div',T.web_sel_vacia);m.className='fila m';l.appendChild(m)}c.appendChild(l);
+  if(j.mas)c.appendChild(el('div',T.web_sel_mas)).className='m';
+  const p=el('div');p.className='barra';const ok=el('button',T.web_sel_elegir,()=>{campo.value=j.ruta;cerrar()});ok.className='on';if(!j.ruta)ok.disabled=true;p.appendChild(ok);p.appendChild(el('button',T.web_sel_cancelar,cerrar));c.appendChild(p)}
+ ir({ruta:campo.value.trim()})}
+let origen='disco';
+async function proyectos(){const ind=$('ind');limpia(ind);limpia($('lado'));PROY=null;P='';
+ const bs=el('div');bs.className='tabs';[['disco',T.web_disco],['nube',T.web_nube]].forEach(x=>{const k=el('button',x[1],()=>{origen=x[0];proyectos()});if(x[0]===origen)k.classList.add('on');bs.appendChild(k)});ind.appendChild(bs);
+ if(origen==='nube'){pre(T.web_nube_ayuda);await nube(ind);return}
+ pre(T.web_cargando);try{
+ const d=await (await api('/api/proyectos')).json();
+ ind.appendChild(el('div',T.web_anadir_dir)).className='g';
+ const fb=el('input');fb.placeholder=T.web_proy_buscar_ph;ind.appendChild(fb);ind.appendChild(examinar(fb));
+ ind.appendChild(el('button',T.web_cargar,async()=>{if(!fb.value.trim())return;if(!confirm(T.web_confirma_buscar+'\\n'+fb.value))return;
+  try{const ruta=fb.value;await post('buscar_en_anadir',{ruta:ruta});aviso(T.web_aviso_buscar+ruta);await proyectos()}catch(x){pre(x.message)}}));
+ (d.buscar_en||[]).forEach(c=>{const l=el('div',c+' ');l.className='m';l.appendChild(enlace(T.web_proy_buscar_quitar,async()=>{try{await post('buscar_en_quitar',{ruta:c});aviso(T.web_aviso_quitada+c);await proyectos()}catch(x){pre(x.message)}}));ind.appendChild(l)});
+ ind.appendChild(el('div',T.web_proy_mios)).className='g';
+ d.proyectos.forEach(p=>{const a=enlace(p.nombre+(p.atrasado?' \u26a0':''),()=>entrar(p));a.className='pr';a.dataset.ruta=p.ruta;ind.appendChild(a)});
+ ind.appendChild(el('div',T.web_proy_de_gh)).className='g';const gh=el('div');ind.appendChild(gh);ghLocales(gh);
+ ind.appendChild(el('div',T.web_anadir_suelto)).className='g';
+ const f=el('input');f.placeholder=T.web_ruta;ind.appendChild(f);ind.appendChild(examinar(f));
+ ind.appendChild(el('button',T.web_anadir,async()=>{if(!f.value.trim())return;if(!confirm(T.web_confirma_anadir+'\\n'+f.value))return;
+  try{const ruta=f.value;await post('registrar_proyecto',{ruta:ruta});aviso(T.web_aviso_proyecto+ruta);await proyectos()}catch(x){pre(x.message)}}));
  pre(d.proyectos.length?T.web_elige_proyecto:T.web_sin_proyectos)}catch(x){pre(x.message)}}
+async function nube(ind){ind.appendChild(enlace(T.web_gh_clonar,github));const lista=el('div');ind.appendChild(lista);lista.textContent=T.web_cargando;let e;
+ try{e=await (await api('/api/github/estado')).json()}catch(x){lista.textContent=x.message;return}
+ if(!e.sesion){limpia(lista);lista.appendChild(enlace(T.web_proy_gh_entrar,github));return}
+ let d;try{d=await (await api('/api/github/repos')).json()}catch(x){lista.textContent=x.message;return}
+ if(!document.body.contains(lista))return;limpia(lista);
+ const fuera=d.repos.filter(r=>!r.local&&!r.fork&&!r.archivado);
+ fuera.forEach(r=>{const a=enlace(r.nombre.split('/')[1],()=>fichaNube(r));a.className='pr';a.dataset.ruta=r.nombre;a.title=r.nombre;lista.appendChild(a)});
+ if(!fuera.length)lista.appendChild(el('div',T.web_nube_vacia)).className='m'}
+function fichaNube(r){PROY=null;P='';limpia($('lado'));marcaProy(r.nombre);const c=$('cuerpo');limpia(c);
+ const s=el('pre');s.textContent=[r.nombre,'',tam(r.kb)+(r.privado?' \u00b7 '+T.web_gh_privado:''),'',T.web_nube_sin_clon].join('\\n');
+ c.appendChild(el('button',T.web_prev_ver,()=>previa(r.nombre)));c.appendChild(el('button',T.web_gh_clonar,github));c.appendChild(s)}
+async function ghLocales(gh){gh.textContent=T.web_cargando;let e;try{e=await (await api('/api/github/estado')).json()}catch(x){gh.textContent=x.message;return}
+ if(!e.sesion){gh.textContent='';gh.appendChild(enlace(T.web_proy_gh_entrar,github));return}
+ let d;try{d=await (await api('/api/github/repos')).json()}catch(x){gh.textContent=x.message;return}
+ if(!document.body.contains(gh))return;gh.textContent='';let n=0;
+ d.repos.filter(r=>r.anadible).forEach(r=>{n++;const a=enlace(r.nombre.split('/')[1]+(r.sin_arnes?' ('+T.web_gh_sin_arnes+')':''),async()=>{
+  if(!confirm(T.web_confirma_anadir+'\\n'+r.local))return;
+  try{await post('registrar_proyecto',{ruta:r.local});const p=(await (await api('/api/proyectos')).json()).proyectos.find(q=>q.ruta.toLowerCase()===r.local.toLowerCase());if(p)entrar(p);else proyectos()}catch(x){pre(x.message)}});
+  a.title=r.local;gh.appendChild(conVer(a,r))});
+ if(!n)gh.appendChild(el('div',T.web_proy_gh_ninguno)).className='m'}
 function tam(kb){return kb>=1048576?(kb/1048576).toFixed(1)+' GB':(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')}
-async function github(){marca('github');limpia($('lado'));pre(T.web_cargando);let e;try{e=await (await api('/api/github/estado')).json()}catch(x){pre(x.message);return}
+async function github(){pre(T.web_cargando);let e;try{e=await (await api('/api/github/estado')).json()}catch(x){pre(x.message);return}
  const c=$('cuerpo');limpia(c);c.appendChild(el('div',T['web_gh_almacen_'+e.almacen]||''));
  if(!e.sesion){const s=el('pre');c.appendChild(el('button',T.web_gh_entrar,()=>ghEntrar(c,s)));
   if(e.en_curso){c.appendChild(el('button',T.web_gh_comprobar,()=>{limpia(s);const m=el('div',T.web_gh_esperando);s.appendChild(m);ghEsperar(m,1)}))}c.appendChild(s);return}
@@ -220,14 +475,20 @@ async function github(){marca('github');limpia($('lado'));pre(T.web_cargando);le
  limpia(s);s.appendChild(el('p',T.web_gh_hola+' '+d.usuario));const lista=el('div'),tot=el('p');let ocultos=false;
  const fila=[];d.repos.forEach(r=>{const l=el('label');l.style.display='block';const k=document.createElement('input');k.type='checkbox';k.checked=r.marcado;k.onchange=sumar;
   l.appendChild(k);l.appendChild(document.createTextNode(' '+r.nombre+' · '+tam(r.kb)+(r.privado?' · '+T.web_gh_privado:'')+(r.fork?' · '+T.web_gh_fork:'')+(r.archivado?' · '+T.web_gh_archivado:'')));
+  const est=el('span',' · '+(r.local?T.web_gh_local_si.replace('PP',r.local)+(r.sin_arnes?' · '+T.web_gh_sin_arnes:''):T.web_gh_local_no+(r.parecida?' · '+T.web_gh_parecida.replace('PP',r.parecida):'')));est.style.color=r.local?'var(--a)':'';est.style.opacity=r.local?'1':'.65';l.appendChild(est);
+  const vb=el('button',T.web_prev_ver,e=>{e.preventDefault();previa(r.nombre)});vb.style.marginLeft='10px';vb.style.padding='1px 10px';l.appendChild(vb);
   fila.push({r:r,k:k,l:l});lista.appendChild(l)});
- function sumar(){let n=0,kb=0;fila.forEach(f=>{const raro=f.r.fork||f.r.archivado;f.l.style.display=raro&&!ocultos?'none':'block';if(f.k.checked&&(!raro||ocultos)){n++;kb+=f.r.kb}});tot.textContent=T.web_gh_total.replace('%%d',n).replace('%%s',tam(kb))}
- s.appendChild(el('button',T.web_gh_ver_ocultos,()=>{ocultos=!ocultos;sumar()}));s.appendChild(tot);
+ let filtro='';const vis=f=>(!(f.r.fork||f.r.archivado)||ocultos)&&(filtro===''||(filtro==='si')===!!f.r.local);
+ function sumar(){let n=0,kb=0;fila.forEach(f=>{const v=vis(f);f.l.style.display=v?'block':'none';if(f.k.checked&&v){n++;kb+=f.r.kb}});tot.textContent=T.web_gh_total.replace('%%d',n).replace('%%s',tam(kb))}
+ const todo=el('input');todo.type='checkbox';todo.onchange=()=>{fila.forEach(f=>{if(vis(f))f.k.checked=todo.checked});sumar()};
+ const tl=el('label');tl.appendChild(todo);tl.appendChild(document.createTextNode(' '+T.web_gh_marcar_todo));tl.style.marginRight='12px';
+ const fs=el('select');[['',T.web_gh_filtro_todos],['si',T.web_gh_filtro_si],['no',T.web_gh_filtro_no]].forEach(x=>{const o=el('option',x[1]);o.value=x[0];fs.appendChild(o)});fs.style.width='auto';fs.onchange=()=>{filtro=fs.value;todo.checked=false;sumar()};
+ s.appendChild(tl);s.appendChild(fs);s.appendChild(el('button',T.web_gh_ver_ocultos,()=>{ocultos=!ocultos;todo.checked=false;sumar()}));s.appendChild(tot);
  if(!d.repos.length)s.appendChild(el('p',T.web_gh_sin_repos));if(d.cortado)s.appendChild(el('p',T.web_gh_cortado));s.appendChild(lista);
  if(d.instalaciones.some(i=>i.seleccion!=='all')||!d.repos.length){s.appendChild(el('p',T.web_gh_solo_algunos));
   const a=el('a',d.instalar);if(d.instalar.indexOf('https://github.com/')===0)a.href=d.instalar;a.target='_blank';a.rel='noopener noreferrer';s.appendChild(a)}
  const cl=el('div'),fc=el('input'),sal=el('div');fc.value=d.carpeta||'';fc.style.width='70%%';cl.appendChild(el('p',T.web_gh_clon_carpeta));cl.appendChild(fc);
- const sel=()=>fila.filter(f=>f.k.checked&&(!(f.r.fork||f.r.archivado)||ocultos)).map(f=>f.r.nombre);
+ const sel=()=>fila.filter(f=>f.k.checked&&vis(f)).map(f=>f.r.nombre);
  cl.appendChild(el('button',T.web_gh_clon_simular,()=>ghSimular(sel,fc,sal)));cl.appendChild(el('button',T.web_gh_borrar_simular,()=>ghSimularBorrado(sel,fc,sal)));cl.appendChild(sal);s.appendChild(cl);
  sumar()}
 async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal.textContent=T.web_gh_err_clon_vacio;return}
@@ -267,15 +528,9 @@ async function ghEsperar(m,espera){
   if(j.estado==='pendiente'){espera=j.espera||espera;continue}
   if(j.estado==='ok'){github();return}m.textContent=T['web_gh_'+j.estado]||T.web_error;return}}
 (async()=>{try{T=await (await api('/api/textos')).json()}catch(e){document.body.textContent='?';return}
- $('ro').textContent=T.web_modo;const nav=$('nav');
- const bt=(id,txt,fn)=>{const b=document.createElement('button');b.dataset.id=id;b.textContent=txt;b.onclick=fn;nav.appendChild(b)};
- bt('inicio',T.web_inicio,inicio);
- ['decisiones','lecciones','specs','biblioteca','respuestas'].forEach(c=>bt(c,T['web_c_'+c],()=>carpeta(c)));
- bt('medir',T.web_medir,()=>medir('skills'));
- bt('proyectos',T.web_proyectos,proyectos);
- bt('github',T.web_gh,github);
- const f=document.createElement('input');f.type='search';f.placeholder=T.web_buscar;f.onkeydown=e=>{if(e.key==='Enter')buscar(f.value)};nav.appendChild(f);
- inicio()})();
+ $('ro').textContent=T.web_modo;
+ [['cerebro',T.web_pest_cerebro],['proyectos',T.web_proyectos]].forEach(x=>{const b=el('button',x[1],()=>pestana(x[0]));b.dataset.id=x[0];$('pri').appendChild(b)});
+ pestana('cerebro')})();
 </script></body></html>
 """
 
@@ -319,6 +574,14 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         raiz, p = self.server.raiz, url.path
         arg = lambda n: (consulta.get(n) or [""])[0]  # noqa: E731
         try:
+            if p in ("/api/estado", "/api/lista", "/api/doc", "/api/buscar"):  # fase C: con `p` miran la memoria de un proyecto registrado
+                raiz = raiz_proyecto(raiz, arg("p"))
+                if raiz is None:
+                    return self._responder(404, "404")
+            if p in ("/api/arbol", "/api/archivo"):  # spec 097 §16, fase B: solo mirar, y solo proyectos registrados
+                base = raiz_proyecto(raiz, arg("p")) if arg("p") else None
+                res = None if base is None else (arbol_carpeta(base, arg("d")) if p == "/api/arbol" else leer_archivo(base, arg("r")))
+                return self._responder(404, "404") if res is None else self._responder(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/":
                 return self._responder(200, PAGINA % {"lang": idioma()}, "text/html; charset=utf-8")
             if p == "/api/textos":
@@ -326,7 +589,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if p == "/api/estado":
                 return self._responder(200, json.dumps(estado(raiz), ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/lista":
-                l = lista(raiz, arg("c"))
+                l = lista_titulos(raiz, arg("c")) if arg("t") else lista(raiz, arg("c"))
                 return self._responder(404, "404") if l is None else self._responder(200, json.dumps(l), "application/json; charset=utf-8")
             if p == "/api/doc":
                 ruta = ruta_segura(raiz, arg("r"))

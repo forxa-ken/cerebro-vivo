@@ -212,6 +212,63 @@ class TestListado(Base):
         self.assertEqual([x["nombre"] for x in r["repos"]], ["a/b"])
 
 
+class TestVistaPrevia(Base):
+    """Vista previa de las carpetas de un repositorio: solo nombres, con GitHub simulado."""
+    RAIZ = "https://api.github.com/repos/yo/uno/contents"
+
+    def test_lista_carpetas_primero_y_solo_nombres(self):
+        self.sesion()
+        self.f.rutas[self.RAIZ] = (200, [{"name": "zeta.py", "type": "file", "size": 2048, "content": "SECRETO"}, {"name": "src", "type": "dir", "size": 0},
+                                        {"name": "Alfa.md", "type": "file", "size": 10}, "basura", {"name": 5, "type": "file"}, {"name": "x", "type": "otro"}])
+        r = gh.contenido("yo/uno")
+        self.assertEqual([i["nombre"] for i in r["items"]], ["src", "Alfa.md", "zeta.py"])
+        self.assertEqual((r["ruta"], r["padre"], r["items"][2]["kb"]), ("", None, 2.0))
+        self.assertNotIn("SECRETO", json.dumps(r))                       # nunca el contenido de los archivos
+        self.assertEqual(self.f.llamadas[0][3], SECRETO)                  # el token va en la cabecera, no en la dirección
+        self.assertNotIn(SECRETO, self.f.llamadas[0][1])
+
+    def test_subcarpeta_y_su_padre(self):
+        self.sesion()
+        self.f.rutas[self.RAIZ + "/src/sub%20carpeta"] = (200, [])
+        r = gh.contenido("yo/uno", "src/sub carpeta")
+        self.assertEqual((r["ruta"], r["padre"], r["items"]), ("src/sub carpeta", "src", []))
+
+    def test_datos_malos_no_llaman_a_github(self):
+        self.sesion()
+        for repo, ruta in (("sin-barra", ""), ("a/b/c", ""), ("../x", ""), (5, ""), ("yo/uno", "../secreto"), ("yo/uno", "a//b"), ("yo/uno", "a\\b")):
+            with self.assertRaises(gh.ErrorGitHub) as c:
+                gh.contenido(repo, ruta)
+            self.assertEqual(c.exception.clave, "web_gh_err_contenido_datos")
+        self.assertEqual(self.f.llamadas, [])
+
+    def test_sin_sesion_errores_de_github_y_archivo(self):
+        with self.assertRaises(gh.ErrorGitHub) as c:
+            gh.contenido("yo/uno")
+        self.assertEqual((c.exception.clave, self.f.llamadas), ("web_gh_err_sesion", []))
+        self.sesion()
+        for codigo, clave in ((404, "web_gh_err_contenido"), (403, "web_gh_err_contenido"), (429, "web_gh_err_limite"), (500, "web_gh_err_respuesta")):
+            self.f.cola.append((codigo, {"message": "x"}))
+            with self.assertRaises(gh.ErrorGitHub) as c:
+                gh.contenido("yo/uno")
+            self.assertEqual(c.exception.clave, clave)
+        self.f.cola.append((200, {"name": "a.txt", "type": "file"}))      # la ruta era un archivo
+        with self.assertRaises(gh.ErrorGitHub) as c:
+            gh.contenido("yo/uno", "a.txt")
+        self.assertEqual(c.exception.clave, "web_gh_err_contenido_archivo")
+
+    def test_por_la_capa_web_solo_el_dueno(self):
+        sys.path.insert(0, GUARD)
+        import web_proyectos as capa
+        self.sesion()
+        self.f.rutas[self.RAIZ] = (200, [{"name": "src", "type": "dir"}])
+        raiz = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, raiz, True)
+        c, r = capa.ejecutar(raiz, capa.USUARIO_LOCAL, "github_contenido", datos={"repo": "yo/uno"})
+        self.assertEqual((c, r["items"][0]["nombre"]), (200, "src"))
+        self.assertEqual(capa.ejecutar(raiz, capa.USUARIO_LOCAL, "github_contenido", datos={"repo": "malo"})[0], 400)
+        self.assertEqual(capa.ejecutar(raiz, {"nombre": "x", "rol": "colaborador"}, "github_contenido", datos={"repo": "yo/uno"})[0], 403)
+
+
 class TestRealSeguro(unittest.TestCase):
     def test_http_real_solo_habla_con_github_por_https(self):
         for url in ("http://github.com/x", "https://evil.com/x", "https://github.com.evil.com/x", "file:///etc/passwd"):

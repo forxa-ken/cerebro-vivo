@@ -13,4 +13,5 @@ copias_bd/
 /.brain/guardianes/auditor_pendiente.json
 /.brain/guardianes/guardianes.local.json
 /.brain/web_proyectos.json
+/.brain/web_buscar_en.json
 /.brain/web_actividad.log
