@@ -685,3 +685,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.100.0 (2026-11-29)
 - Spec 103, fase 1: **Descubrimiento** en la web del cerebro (`/descubrir`, pensada para móvil y tablet; solo el administrador). Proyectos por cliente y proceso, guía de preguntas es/en editable, notas, consentimiento antes de grabar, grabación en el navegador, hallazgos con cita y estado (la IA solo propone «inferido»), versiones, enlace personal del cliente para validar (caduca a 30 días y se revoca), BPMN 2.0 de hoy y propuesto (descarga y vista en SVG) e informe imprimible con etiquetas es/en. IA a elegir (DeepSeek, Mistral, OpenAI, Claude por API, IA local, «Claude en tu PC»): solo aparecen las que tienen clave, se ve el texto exacto que sale y se aprueba, tope de gasto al mes. Nuevos `descubrir.py`, `descubrir_ia.py`, `web_descubrir.py`, `descubrir_casa.py` (PC de casa: Whisper, Ollama y el ciclo de Claude) y la skill `descubrir-proceso` es/en. Los datos de clientes viven fuera del repo (`CEREBRO_DATOS/descubrir` o `CEREBRO_DESCUBRIR`). Prueba nueva `test_descubrir.py`.
+
+## 1.100.1 (2026-11-29)
+- Descubrimiento: al cambiar de pestaña la web recarga el proyecto del servidor, así las respuestas del cliente y los enlaces activos aparecen sin volver a abrir el proyecto. Prueba nueva en `test_descubrir.py`.

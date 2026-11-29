@@ -306,7 +306,7 @@ async function recargar(){P=await api('/api/descubrir/proyecto?id='+P.id);pintar
 function pintar(){titulo(P.cliente+' · '+P.proceso,inicio);const m=$('m');m.textContent='';const t=el('div',null,null,'tabs');
  [['guia',T.desc_w_t_guia+' '+P.progreso[0]+'/'+P.progreso[1]],['fuentes',T.desc_w_t_fuentes],['analizar',T.desc_w_t_analizar],
   ['hallazgos',T.desc_w_t_hallazgos+' ('+P.hallazgos.length+')'],['resultado',T.desc_w_t_resultado],['cliente',T.desc_w_t_cliente]]
- .forEach(x=>{const b=el('button',x[1],()=>{VISTA=x[0];pintar()});if(x[0]===VISTA)b.classList.add('on');t.appendChild(b)});
+ .forEach(x=>{const b=el('button',x[1],()=>{VISTA=x[0];recargar().catch(()=>pintar())});if(x[0]===VISTA)b.classList.add('on');t.appendChild(b)});
  m.appendChild(t);const c=el('div');m.appendChild(c);({guia,fuentes,analizar,hallazgos,resultado,cliente})[VISTA](c)}
 
 function guia(c){P.guia.forEach(b=>{const s=el('div',null,null,'c');s.appendChild(el('h2',b.titulo));

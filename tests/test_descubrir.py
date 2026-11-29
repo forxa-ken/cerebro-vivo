@@ -321,6 +321,13 @@ class TestJs(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr[:600])
 
 
+class TestRefrescoDePestanas(unittest.TestCase):
+    def test_cambiar_de_pestana_recarga_del_servidor(self):
+        # 1.100.1: el cliente puede responder con la pestaña abierta; al cambiar de pestaña hay que traer lo último
+        self.assertIn("VISTA=x[0];recargar()", WD.PAGINA)
+        self.assertNotIn("VISTA=x[0];pintar()", WD.PAGINA)
+
+
 class TestWebLocal(unittest.TestCase):
     """La web en modo local, de punta a punta, con la carpeta de datos en un temporal."""
 
