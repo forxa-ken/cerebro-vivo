@@ -44,6 +44,7 @@ CARPETAS = {"pendientes": ".brain/pendientes.md", "registro": ".brain/decisions.
 MEDIR = {"skills": "--skills", "fabrica": "--fabrica", "ritual": "--ritual"}  # lista cerrada: nada del usuario llega al comando
 HOSTS = ("127.0.0.1", "localhost")
 TOPE_CUERPO = 4096         # una petición POST más grande se rechaza
+TOPE_SUBIDA = 17 * 1024 * 1024  # spec 101, fase 4: solo el administrador del servidor, para subir archivos de su PC a la copia de paso
 VIDA_TOKEN = 300           # segundos que vale un token de acción (de un solo uso)
 
 
@@ -122,7 +123,10 @@ def raiz_proyecto(raiz, p):
     if not p:
         return raiz
     r = _capa._registrado(raiz, p)
-    return os.path.realpath(r["ruta"]) if r and os.path.isdir(r["ruta"]) else None
+    if not (r and os.path.isdir(r["ruta"])):
+        return None
+    _capa.marcar_uso(r["ruta"])  # servidor (spec 101, fase 1): mirar una copia también es usarla
+    return os.path.realpath(r["ruta"])
 
 
 def titulo_doc(ruta, defecto):
@@ -561,7 +565,7 @@ async function post(a,d){const t=await (await api('/api/token?a='+a)).json();d.a
  const r=await fetch('/api/accion',{method:'POST',headers:{'X-Clave':K,'Content-Type':'application/json'},body:JSON.stringify(d)});
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||T.web_error);return j}
 function panel(p,tab){const c=$('cuerpo');limpia(c);const b=el('div');b.className='tabs';
- [['resumen',T.web_t_resumen],['pendientes',T.web_t_pendientes],['actualizar',T.web_t_actualizar],['instalar',T.web_t_instalar],['tareas',T.web_t_tareas]].forEach(x=>{const k=el('button',x[1],()=>ficha(p,x[0]));if(x[0]===tab)k.classList.add('on');b.appendChild(k)});
+ [['resumen',T.web_t_resumen],['pendientes',T.web_t_pendientes],['actualizar',T.web_t_actualizar],['instalar',T.web_t_instalar],['tareas',T.web_t_tareas]].concat(SERV?[['pc',T.web_t_pc]]:[]).forEach(x=>{const k=el('button',x[1],()=>ficha(p,x[0]));if(x[0]===tab)k.classList.add('on');b.appendChild(k)});
  c.appendChild(b);return c}
 async function simular(p,a,d,salida){salida.textContent=T.web_cargando;d.ruta=p.ruta;try{salida.textContent=(await post(a,d)).texto}catch(x){salida.textContent=x.message}}
 async function real(p,a,d,salida,msg){if(!confirm(msg+'\\n\\n'+p.ruta))return;salida.textContent=T.web_cargando;d.ruta=p.ruta;try{salida.textContent=(await post(a,d)).texto}catch(x){salida.textContent=x.message}}
@@ -578,9 +582,11 @@ function tareas(p,c,s){c.appendChild(el('button',T.web_tarea_pruebas,()=>tarea(p
  c.appendChild(el('button',T.web_tarea_cerrar,()=>{if(!ch.value.trim()||!tx.value.trim())return;tarea(p,'tarea_cerrar',{chat:ch.value,texto:tx.value},s,T.web_confirma_cerrar+'\\n'+ch.value+' | '+tx.value)}));
  s.textContent=T.web_simular_ayuda}
 function ficha(p,tab){marca('ficha');const c=panel(p,tab);const s=el('pre');
- if(tab==='resumen')s.textContent=[p.nombre,p.ruta,'',T.web_version+' '+(p.version||T.web_sin_arnes),T.web_nivel+' '+(p.nivel||'-'),T.web_version_repo+' '+p.version_repo,p.atrasado?T.web_atrasado:T.web_al_dia].join('\\n')+(p.existe?'':'\\n'+T.web_err_no_existe);
+ if(tab==='resumen')s.textContent=[p.nombre,SERV?T.web_copia_en+' '+p.ruta:p.ruta,'',T.web_version+' '+(p.version||T.web_sin_arnes),T.web_nivel+' '+(p.nivel||'-'),T.web_version_repo+' '+p.version_repo,p.atrasado?T.web_atrasado:T.web_al_dia].join('\\n')+(p.existe?'':'\\n'+T.web_err_no_existe)
+  +(p.copia?'\\n\\n'+(p.copia.guarda_algo?T.web_copia_guarda:T.web_copia_horas.replace('%%s',p.copia.horas)):'');
  else if(tab==='pendientes')s.textContent=p.pendientes||T.web_sin_pendientes;
  else if(tab==='tareas')tareas(p,c,s);
+ else if(tab==='pc')pestanaPC(p,c,s);
  else if(tab==='actualizar'){c.appendChild(el('button',T.web_simular,()=>simular(p,'simular_actualizar',{},s)));
   c.appendChild(el('button',T.web_real_actualizar,()=>real(p,'actualizar_real',{},s,T.web_confirma_actualizar)));s.textContent=T.web_simular_ayuda}
  else{const n=el('select');['ligero','medio','completo'].forEach(v=>{const o=el('option',v);o.value=v;n.appendChild(o)});n.value='completo';n.style.width='auto';c.appendChild(n);
@@ -619,10 +625,17 @@ function selector(campo){const v=el('div');v.id='vel';const c=el('div');c.id='ca
  ir({ruta:campo.value.trim()})}
 let origen='disco';
 async function proyectos(){const ind=$('ind');limpia(ind);limpia($('lado'));PROY=null;P='';
- const bs=el('div');bs.className='tabs';[['disco',T.web_disco],['nube',T.web_nube]].forEach(x=>{const k=el('button',x[1],()=>{origen=x[0];proyectos()});if(x[0]===origen)k.classList.add('on');bs.appendChild(k)});ind.appendChild(bs);
+ const bs=el('div');bs.className='tabs';[['disco',SERV?T.web_en_servidor:T.web_disco],['nube',T.web_nube]].forEach(x=>{const k=el('button',x[1],()=>{origen=x[0];proyectos()});if(x[0]===origen)k.classList.add('on');bs.appendChild(k)});ind.appendChild(bs);
  if(origen==='nube'){pre(T.web_nube_ayuda);await nube(ind);return}
  pre(T.web_cargando);try{
  const d=await (await api('/api/proyectos')).json();
+ if(d.servidor){  // spec 101, fase 1: en el servidor tus proyectos son las copias de GitHub; para traer otro, «Nube» → «Clonar»
+  ind.appendChild(el('div',T.web_proy_mios)).className='g';
+  d.proyectos.forEach(p=>{const a=enlace(p.nombre+(p.copia&&p.copia.guarda_algo?' ⚠':''),()=>entrar(p));a.className='pr';a.dataset.ruta=p.ruta;ind.appendChild(a)});
+  ind.appendChild(el('div',T.web_copias_ayuda.replace('%%s',d.horas_copia))).className='m';
+  if(PCOK){ind.appendChild(el('div',T.web_pc_titulo)).className='g';  // spec 101, fase 4: llevar al servidor un proyecto del PC
+   ind.appendChild(enlace(T.web_pc_traer_nueva,()=>{const s=el('pre');limpia($('cuerpo'));$('cuerpo').appendChild(s);traerDePC(null,s,false).then(ok=>{if(ok){const t=s.textContent;proyectos().then(()=>pre(t))}})}))}
+  pre(d.proyectos.length?T.web_elige_proyecto:T.web_copias_ninguna);return}
  ind.appendChild(el('div',T.web_anadir_dir)).className='g';
  const fb=el('input');fb.placeholder=T.web_proy_buscar_ph;ind.appendChild(fb);ind.appendChild(examinar(fb));
  ind.appendChild(el('button',T.web_cargar,async()=>{if(!fb.value.trim())return;if(!confirm(T.web_confirma_buscar+'\\n'+fb.value))return;
@@ -661,7 +674,7 @@ async function nube(ind){ind.appendChild(enlace(T.web_gh_clonar,github));const l
  fuera.forEach(r=>{const a=enlace(r.nombre.split('/')[1],()=>fichaNube(r));a.className='pr';a.dataset.ruta=r.nombre;a.title=r.nombre;lista.appendChild(a)});
  if(!fuera.length)lista.appendChild(el('div',T.web_nube_vacia)).className='m'}
 function fichaNube(r){PROY=null;P='';const l=$('lado');limpia(l);marcaProy(r.nombre);const c=$('cuerpo');limpia(c);
- const s=el('pre');s.style.whiteSpace='pre-wrap';s.textContent=[r.nombre,'',tam(r.kb)+(r.privado?' \u00b7 '+T.web_gh_privado:''),'',T.web_nube_sin_clon].join('\\n');
+ const s=el('pre');s.style.whiteSpace='pre-wrap';s.textContent=[r.nombre,'',tam(r.kb)+(r.privado?' \u00b7 '+T.web_gh_privado:''),'',SERV?T.web_nube_sin_clon_serv:T.web_nube_sin_clon].join('\\n');
  l.appendChild(el('button',T.web_prev_ver,()=>previa(r.nombre)));l.appendChild(el('button',T.web_gh_clonar,()=>github(r.nombre)));l.appendChild(s)}
 async function ghLocales(gh){gh.textContent=T.web_cargando;let e;try{e=await (await api('/api/github/estado')).json()}catch(x){gh.textContent=x.message;return}
  if(!e.sesion){gh.textContent='';gh.appendChild(enlace(T.web_proy_gh_entrar,github));return}
@@ -696,7 +709,7 @@ async function github(elegido){pre(T.web_cargando);let e;try{e=await (await api(
  if(!d.repos.length)s.appendChild(el('p',T.web_gh_sin_repos));if(d.cortado)s.appendChild(el('p',T.web_gh_cortado));s.appendChild(lista);
  if(d.instalaciones.some(i=>i.seleccion!=='all')||!d.repos.length){s.appendChild(el('p',T.web_gh_solo_algunos));
   const a=el('a',d.instalar);if(d.instalar.indexOf('https://github.com/')===0)a.href=d.instalar;a.target='_blank';a.rel='noopener noreferrer';s.appendChild(a)}
- const cl=el('div'),fc=el('input'),sal=el('div');fc.value=d.carpeta||'';fc.style.width='70%%';cl.appendChild(el('p',T.web_gh_clon_carpeta));cl.appendChild(fc);
+ const cl=el('div'),fc=el('input'),sal=el('div');fc.value=d.carpeta||'';fc.style.width='70%%';fc.readOnly=SERV;cl.appendChild(el('p',SERV?T.web_gh_clon_carpeta_serv:T.web_gh_clon_carpeta));cl.appendChild(fc);
  const sel=()=>fila.filter(f=>f.k.checked&&vis(f)).map(f=>f.r.nombre);
  cl.appendChild(el('button',T.web_gh_clon_simular,()=>ghSimular(sel,fc,sal)));cl.appendChild(el('button',T.web_gh_borrar_simular,()=>ghSimularBorrado(sel,fc,sal)));cl.appendChild(sal);s.appendChild(cl);
  sumar()}
@@ -705,10 +718,21 @@ async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal
  sal.appendChild(el('p',T.web_gh_clon_resumen.replace('NN',d.nuevos).replace('SS',tam(d.kb)).replace('LL',tam(Math.round(d.libre/1024)))+' '+d.carpeta));
  d.repos.forEach(r=>sal.appendChild(el('div',r.nombre+' → '+r.local+' · '+T['web_gh_clon_e_'+r.estado]+(r.superficial?' · '+T.web_gh_clon_superficial:''))));
  if(!d.cabe){sal.appendChild(el('p',T.web_gh_clon_sin_espacio));return}
- if(!d.nuevos)return;sal.appendChild(el('p',T.web_gh_clon_no_viaja));
- sal.appendChild(el('button',T.web_gh_clon_confirmar,async()=>{if(!confirm(T.web_gh_clon_confirma+'\\n'+d.carpeta))return;
-  let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
-  ghSeguir(sal,j.id)}))}
+ // spec 101, fase 4: si ya están en el servidor no hay nada que clonar, pero se pueden guardar en el PC igual
+ const ya=d.repos.filter(r=>r.estado==='saltado').map(r=>(r.local||'').split('/').pop()).filter(x=>x);
+ if(!d.nuevos){if(SERV&&ya.length){if(!PCOK){sal.appendChild(el('p',T.web_pc_sin_navegador));return}
+   sal.appendChild(el('button',T.web_pc_guardar_ya,async()=>{const dir=await elegirCarpeta('readwrite');if(!dir)return;const res=el('div');sal.appendChild(res);
+    for(const nom of ya){const s=el('p');res.appendChild(s);try{await guardarEnPC(nom,dir,s)}catch(x){s.textContent=nom+': '+x.message}}}))}return}
+ sal.appendChild(el('p',T.web_gh_clon_no_viaja));
+ // spec 101, fase 4: en el servidor, «Guardar como»: primero se elige la carpeta del PC (el navegador lo exige en el clic), luego se clona
+ // en el servidor y, al acabar, se copia a esa carpeta (con .git: en el PC queda un repositorio de verdad)
+ const clonar=async dir=>{let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
+  const e=await ghSeguir(sal,j.id);if(!dir||!e)return;const res=el('div');sal.appendChild(res);
+  for(const r of e.repos.filter(r=>r.estado==='ok'||r.estado==='saltado')){const s=el('p');res.appendChild(s);const nom=(r.local||'').split('/').pop();
+   try{await guardarEnPC(nom,dir,s)}catch(x){s.textContent=nom+': '+x.message}}};
+ if(SERV&&PCOK)sal.appendChild(el('button',T.web_pc_clonar_guardar,async()=>{const dir=await elegirCarpeta('readwrite');if(dir)clonar(dir)}));
+ sal.appendChild(el('button',SERV?T.web_pc_clonar_solo:T.web_gh_clon_confirmar,async()=>{if(!SERV&&!confirm(T.web_gh_clon_confirma+'\\n'+d.carpeta))return;clonar(null)}));
+ if(SERV&&!PCOK)sal.appendChild(el('p',T.web_pc_sin_navegador))}
 async function ghSimularBorrado(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal.textContent=T.web_gh_err_clon_vacio;return}
  let d;try{d=await post('github_simular_borrado',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
  d.repos.forEach(r=>{let t=r.nombre+' · ';if(r.estado!=='borrable'){t+=T.web_gh_borrar_no_clonado}else{t+=r.local+' · '+tam(r.kb);
@@ -724,7 +748,7 @@ async function ghSeguir(sal,id){limpia(sal);const p=el('div'),b=el('button',T.we
  for(;;){let e;try{e=await (await api('/api/github/clonado?id='+encodeURIComponent(id))).json()}catch(x){p.textContent=x.message;return}
   limpia(p);e.repos.forEach(r=>{const t=r.nota&&r.nota.indexOf('web_')===0?T[r.nota]:r.nota;
    p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')))});
-  if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+(e.tipo==='borrar'?T.web_gh_borrar_fin.replace('AA',e.borrados):T.web_gh_clon_fin.replace('AA',e.clonados)).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados&&e.tipo!=='borrar')p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return}
+  if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+(e.tipo==='borrar'?T.web_gh_borrar_fin.replace('AA',e.borrados):T.web_gh_clon_fin.replace('AA',e.clonados)).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados&&e.tipo!=='borrar')p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return e}
   await new Promise(r=>setTimeout(r,2000));if(!document.body.contains(p))return}}
 async function ghEntrar(c,s){let d;try{d=await post('github_iniciar',{})}catch(x){s.textContent=x.message;return}
  limpia(s);const g=el('div',d.codigo);g.style.cssText='font:700 32px ui-monospace,Consolas,monospace;letter-spacing:4px;margin:8px 0';
@@ -736,8 +760,67 @@ async function ghEsperar(m,espera){
  for(;;){await new Promise(r=>setTimeout(r,espera*1000));if(!document.body.contains(m))return;let j;try{j=await post('github_sondear',{})}catch(x){m.textContent=x.message;return}
   if(j.estado==='pendiente'){espera=j.espera||espera;continue}
   if(j.estado==='ok'){github();return}m.textContent=T['web_gh_'+j.estado]||T.web_error;return}}
+// spec 101, fase 4: carpeta del PC. El navegador (Chrome y Edge) abre la carpeta con permiso del usuario y compara huellas con la copia
+// de paso del servidor: solo viaja lo distinto. Servidor → PC no borra nada del PC fuera de .git; PC → servidor deja el servidor igual que el PC.
+let SERV=false;const PCOK='showDirectoryPicker' in window;
+const SALTAR=['node_modules','__pycache__','.venv','venv','.pytest_cache','.mypy_cache','.tox'],MB=1048576;
+const noViaja=r=>r==='.git/hooks'||r.indexOf('.git/hooks/')===0,esGit=r=>r.indexOf('.git/')===0;
+async function huella(buf){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function leerPC(dir,pre,out,dirs){for await(const [n,h] of dir.entries()){const r=pre+n;if(noViaja(r))continue;
+  if(h.kind==='directory'){if(SALTAR.includes(n))continue;dirs.push(r);await leerPC(h,r+'/',out,dirs)}else out.push({r:r,h:h});
+  if(out.length>20000)throw new Error(T.web_pc_err_muchos)}return out}
+async function listaServ(n){const r=await fetch('/api/copia/lista?n='+encodeURIComponent(n),{headers:{'X-Clave':K}});if(r.status===404)return null;
+ if(!r.ok)throw new Error(T.web_error);const l=await r.json();if(l.cortado)throw new Error(T.web_pc_err_muchos);return l}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+async function bajarA(dir,partes){for(const p of partes)dir=await dir.getDirectoryHandle(p,{create:true});return dir}
+async function elegirCarpeta(modo){try{return await window.showDirectoryPicker({mode:modo})}catch(e){if(e.name==='AbortError')return null;throw e}}
+async function guardarEnPC(nombre,dir,sal){sal.textContent=T.web_cargando;
+ const l=await listaServ(nombre);if(!l)throw new Error(T.web_pc_err_sin_copia);
+ const dest=dir.name===nombre?dir:await dir.getDirectoryHandle(nombre,{create:true});
+ const enPC={},dirsPC=[];(await leerPC(dest,'',[],dirsPC)).forEach(f=>{enPC[f.r]=f.h});
+ const serv=new Set(l.archivos.map(a=>a.r)),escribir=[];let pisa=0;
+ for(const a of l.archivos){const h=enPC[a.r];if(h){if(a.r==='.git/config')continue;  // la configuración de git del PC no se pisa
+   const f=await h.getFile();if(f.size===a.b&&await huella(await f.arrayBuffer())===a.h)continue;if(!esGit(a.r))pisa++}escribir.push(a)}
+ const borrar=Object.keys(enPC).filter(r=>esGit(r)&&r!=='.git/config'&&!serv.has(r));
+ const sobran=Object.keys(enPC).filter(r=>!esGit(r)&&!serv.has(r)).length;
+ if(pisa&&!confirm(T.web_pc_confirma_pisar.replace('NN',pisa)+'\\n'+dest.name))return null;
+ for(const c of l.carpetas)await bajarA(dest,c.split('/'));
+ let i=0;for(const a of escribir){i++;sal.textContent=T.web_pc_guardando.replace('AA',i).replace('BB',escribir.length);
+  const partes=a.r.split('/'),fn=partes.pop(),d=await bajarA(dest,partes);
+  const buf=await (await api('/api/copia/archivo?n='+encodeURIComponent(nombre)+'&r='+encodeURIComponent(a.r))).arrayBuffer();
+  const w=await (await d.getFileHandle(fn,{create:true})).createWritable();await w.write(buf);await w.close()}
+ for(const r of borrar){const partes=r.split('/'),fn=partes.pop();try{let d=dest;for(const p of partes)d=await d.getDirectoryHandle(p);await d.removeEntry(fn)}catch(e){}}
+ const t=T.web_pc_guardado.replace('PP',dest.name).replace('AA',escribir.length)+(sobran?' '+T.web_pc_sobran.replace('NN',sobran):'');sal.textContent=t;return t}
+async function guardarBoton(nombre,sal){if(!PCOK){sal.textContent=T.web_pc_sin_navegador;return}const dir=await elegirCarpeta('readwrite');if(!dir)return;
+ try{await guardarEnPC(nombre,dir,sal)}catch(x){sal.textContent=x.message}}
+async function traerDePC(nombre,sal,guarda){if(!PCOK){sal.textContent=T.web_pc_sin_navegador;return}const dir=await elegirCarpeta('read');if(!dir)return;
+ try{await dir.getDirectoryHandle('.git')}catch(e){sal.textContent=T.web_pc_err_sin_git;return}
+ if(!nombre){nombre=dir.name;if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(nombre)){sal.textContent=T.web_pc_err_nombre;return}}
+ else if(dir.name!==nombre&&!confirm(T.web_pc_confirma_otro.replace('AA',dir.name).replace('BB',nombre)))return;
+ sal.textContent=T.web_cargando;try{
+  const l=await listaServ(nombre),serv={};(l?l.archivos:[]).forEach(a=>{serv[a.r]=a});
+  const dirs=[],pc=await leerPC(dir,'',[],dirs),subir=[];let nuevos=0,cambiados=0,total=0;
+  for(const f of pc){const file=await f.h.getFile();if(file.size>12*MB)throw new Error(T.web_pc_err_grande.replace('PP',f.r));
+   total+=file.size;if(total>500*MB)throw new Error(T.web_pc_err_muchos);const s=serv[f.r];
+   if(s&&(f.r==='.git/config'||(s.b===file.size&&await huella(await file.arrayBuffer())===s.h)))continue;  // la configuración de git del servidor no se pisa
+   if(s)cambiados++;else nuevos++;subir.push({r:f.r,file:file})}
+  const enPC=new Set(pc.map(f=>f.r)),borrar=Object.keys(serv).filter(r=>!enPC.has(r)&&r!=='.git/config');
+  if(!subir.length&&!borrar.length){sal.textContent=T.web_pc_igual;return}
+  let msg=T.web_pc_resumen_traer.replace('AA',nuevos).replace('BB',cambiados).replace('CC',borrar.length)+'\\n'+(l?nombre:T.web_pc_nueva.replace('PP',nombre));
+  if(guarda)msg=T.web_pc_aviso_guarda+'\\n\\n'+msg;if(!confirm(msg))return;
+  subir.sort((a,b)=>esGit(a.r)-esGit(b.r));  // primero los archivos del proyecto, .git al final
+  let lote=[],tam=0,hechos=0;
+  const enviar=async fin=>{await post('copia_subir',{nombre:nombre,archivos:lote,carpetas:fin?dirs:[],borrar:fin?borrar:[],fin:fin});
+   hechos+=lote.length;lote=[];tam=0;sal.textContent=T.web_pc_subiendo.replace('AA',hechos).replace('BB',subir.length)};
+  for(const f of subir){const buf=await f.file.arrayBuffer();if(tam+buf.byteLength>8*MB&&lote.length)await enviar(false);lote.push({r:f.r,b:b64(buf)});tam+=buf.byteLength}
+  await enviar(true);sal.textContent=T.web_pc_traido.replace('AA',subir.length).replace('BB',borrar.length).replace('PP',nombre);return true
+ }catch(x){sal.textContent=x.message}}
+function pestanaPC(p,c,s){const n=p.ruta.split('/').pop();s.textContent=PCOK?T.web_pc_ayuda:T.web_pc_sin_navegador;if(!PCOK)return;
+ c.appendChild(el('button',T.web_pc_guardar,()=>guardarBoton(n,s)));
+ c.appendChild(el('button',T.web_pc_traer,()=>traerDePC(n,s,p.copia&&p.copia.guarda_algo)))}
 async function dispositivo(){let d;try{d=await (await api('/api/dispositivo')).json()}catch(e){return}
- if(d.servidor){let n=null;try{n=localStorage.getItem('cv_dispositivo')}catch(e){}d.nombre=n||null}  // en el servidor el nombre es de cada navegador, no del servidor
+ SERV=!!d.servidor;
+ if(d.servidor)return;  // spec 101, decisión 4: en el servidor no se pide nombre de dispositivo
  const v=$('dev');limpia(v);if(!d.nombre){pedirNombre(d);return}
  v.appendChild(document.createTextNode(T.web_disp_en+' '));v.appendChild(el('b',d.nombre));
  const b=el('button',T.web_disp_cambiar,()=>pedirNombre(d));b.style.cssText='margin:0 10px 0 8px;padding:1px 10px';v.appendChild(b)}
@@ -746,13 +829,12 @@ function pedirNombre(d){const f=el('div');f.style.cssText='position:fixed;inset:
  c.appendChild(el('h2',T.web_disp_titulo));c.appendChild(el('p',T.web_disp_ayuda));
  const i=el('input');i.value=d.nombre||d.propuesta||'';i.maxLength=40;c.appendChild(i);const m=el('div');m.className='m';
  const g=el('button',T.web_disp_guardar,async()=>{try{
-  if(d.servidor){const n=i.value.trim();if(!n||n.length>40)throw new Error(T.web_error);localStorage.setItem('cv_dispositivo',n)}
-  else await post('poner_dispositivo',{nombre:i.value});f.remove();dispositivo()}catch(x){m.textContent=x.message}});
+  await post('poner_dispositivo',{nombre:i.value});f.remove();dispositivo()}catch(x){m.textContent=x.message}});
  i.onkeydown=e=>{if(e.key==='Enter')g.click()};c.appendChild(g);
  if(d.nombre)c.appendChild(el('button',T.web_disp_cancelar,()=>f.remove()));  // la primera vez no se puede cerrar sin nombre
  c.appendChild(m);f.appendChild(c);document.body.appendChild(f);i.focus();i.select()}
 (async()=>{try{T=await (await api('/api/textos')).json()}catch(e){document.body.textContent='?';return}
- $('ro').textContent=T.web_modo;dispositivo();
+ $('ro').textContent=T.web_modo;await dispositivo();
  [['cerebro',T.web_pest_cerebro],['proyectos',T.web_proyectos]].forEach(x=>{const b=el('button',x[1],()=>pestana(x[0]));b.dataset.id=x[0];$('pri').appendChild(b)});
  pestana('cerebro')})();
 </script></body></html>
@@ -875,7 +957,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         sin_p = not arg("p")
         # lo que mira la memoria del propio repositorio, o gasta GitHub (aún sin inicio de sesión por usuario), solo para el administrador / nadie
         if (rol != "admin" and sin_p and p in ("/api/estado", "/api/lista", "/api/doc", "/api/buscar")) or \
-                (p == "/api/medir" and rol != "admin") or (p.startswith("/api/github/") and rol != "admin") or \
+                (p == "/api/medir" and rol != "admin") or (p.startswith(("/api/github/", "/api/copia/")) and rol != "admin") or \
                 (p == "/api/token" and not _serv.accion_permitida(rol, arg("a"))):
             return self._responder(404, "404")
         datos, proyectos = _serv.espacio_de(cfg, ident)
@@ -917,8 +999,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if p == "/api/estado":
                 return self._responder(200, json.dumps(estado(raiz), ensure_ascii=False), "application/json; charset=utf-8")
             if p == "/api/dispositivo":  # spec 100: cómo se llama este ordenador (None si aún no se le puso nombre) y qué se propone
-                return self._responder(200, json.dumps({"servidor": bool(getattr(self.server, "config", None)), "nombre": _capa.leer_dispositivo(),
-                                                        "propuesta": "" if getattr(self.server, "config", None) else _capa.propuesta_dispositivo()}, ensure_ascii=False),
+                if getattr(self.server, "config", None):  # spec 101, decisión 4: en el servidor no hay nombre de dispositivo
+                    return self._responder(200, json.dumps({"servidor": True}), "application/json; charset=utf-8")
+                return self._responder(200, json.dumps({"servidor": False, "nombre": _capa.leer_dispositivo(),
+                                                        "propuesta": _capa.propuesta_dispositivo()}, ensure_ascii=False),
                                        "application/json; charset=utf-8")
             if p == "/api/lista":
                 l = lista_titulos(raiz, arg("c")) if arg("t") else lista(raiz, arg("c"))
@@ -936,6 +1020,12 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if p in ("/api/github/estado", "/api/github/repos"):  # spec 097, fase 2: solo mirar; el token de GitHub nunca sale del servidor
                 codigo, res = _capa.ejecutar(raiz, usuario, "github_" + p.rsplit("/", 1)[1])
                 return self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+            if p == "/api/copia/lista":  # spec 101, fase 4: huellas de la copia de paso (solo en el servidor; en local no hay copias)
+                res = _capa.ver_lista_copia(arg("n"))
+                return self._responder(404, "404") if res is None else self._responder(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+            if p == "/api/copia/archivo":  # spec 101, fase 4: un archivo de la copia, para guardarlo en la carpeta del PC
+                datos = _capa.leer_de_copia(arg("n"), arg("r"))
+                return self._responder(404, "404") if datos is None else self._responder(200, datos, "application/octet-stream", descarga=True)
             if p == "/api/github/clonado":  # spec 097, fase 3: cómo va el clonado (solo mirar)
                 e = _capa.estado_clonado(arg("id"))
                 return self._responder(404, "404") if e is None else self._responder(200, json.dumps(e, ensure_ascii=False), "application/json; charset=utf-8")
@@ -977,7 +1067,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self._responder(415, "415")
         try:
             largo = int(self.headers.get("Content-Length") or 0)
-            datos = json.loads(self.rfile.read(largo).decode("utf-8")) if 0 < largo <= TOPE_CUERPO else None
+            tope = TOPE_SUBIDA if servidor and sesion[1] == "admin" else TOPE_CUERPO  # sesión ya comprobada arriba
+            datos = json.loads(self.rfile.read(largo).decode("utf-8")) if 0 < largo <= tope else None
         except (ValueError, OSError, RecursionError):  # un JSON anidado hasta el infinito no corta la conexión
             datos = None
         if not isinstance(datos, dict) or not isinstance(datos.get("accion"), str):
@@ -1005,7 +1096,6 @@ def crear(raiz=RAIZ, puerto=0, config=None):
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", puerto), Manejador)
     srv.raiz = raiz
     srv.config = config
-    _capa.CARPETA_DISPOSITIVO = config.datos if config else None  # spec 100: en el servidor, el nombre vive en la carpeta de datos del servicio
     if config:  # modo servidor: un token de GitHub por usuario, en memoria; sin usuario (modo local) todo sigue igual
         import github_login as _gh
         if not isinstance(_gh.ALMACEN, _gh.AlmacenPorClave):
@@ -1037,6 +1127,31 @@ def crear(raiz=RAIZ, puerto=0, config=None):
     return srv, srv.clave
 
 
+def revisar_copias(config):
+    """Spec 101, fase 1: pasa `limpiar_copias` por la carpeta de cada usuario. Un usuario que falla no para a los demás."""
+    base = os.path.join(config.datos, "usuarios")
+    try:
+        idents = sorted(os.listdir(base))
+    except OSError:
+        return {}
+    res = {}
+    for ident in idents:
+        datos, proyectos = os.path.join(base, ident, "datos"), os.path.join(base, ident, "proyectos")
+        if _serv.id_valido(ident) and os.path.isdir(proyectos):
+            try:
+                res[ident] = _capa.limpiar_copias(datos, proyectos)
+            except Exception as e:  # noqa: BLE001
+                print("revisar_copias: %s (%s)" % (ident, type(e).__name__), file=sys.stderr, flush=True)
+    return res
+
+
+def _vigilar_copias(config, parar, cada=3600):
+    while True:
+        revisar_copias(config)
+        if parar.wait(cada):
+            return
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1058,11 +1173,14 @@ def main(argv=None):
             return 1
         srv, _ = crear(RAIZ, puerto or 5001, cfg)  # puerto fijo (Caddy apunta a él)
         print(tp("serv_arrancada") % (srv.server_address[1], cfg.url_base), flush=True)
+        parar = threading.Event()  # al arrancar y luego cada hora: borra las copias de paso caducadas que no guardan nada
+        threading.Thread(target=_vigilar_copias, args=(cfg, parar), daemon=True).start()
         try:
             srv.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            parar.set()
             srv.server_close()
         return 0
     srv, clave = crear(RAIZ, puerto)

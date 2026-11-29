@@ -84,10 +84,10 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "0b9a69ab9b7bd2b7e5def39823ef8045b2468fa0b5f17c3311ef5606ccfb18ad",
-  ".brain/guardianes/web.py": "b1c506a272144c6c65829ac13b9db7b9780e9c65c1aedb7abd2257c950b46371",
-  ".brain/guardianes/web_proyectos.py": "8ae3b293a6ef4d2094723a129959b96e1bcbdf4e0705f63f5025b27743903535",
-  ".brain/guardianes/web_servidor.py": "31e2afeb2cb04cd26e3f92edc84cb4e0a4ae99185a2d33102e399a0b757b6a7f",
+  ".brain/guardianes/textos.py": "8e0a2f2ffb9aeba1518dead0d28d5e7afcd494d42d181ecf70c857ba3e9cab16",
+  ".brain/guardianes/web.py": "d707defc989645efbaf7149f4eb2557655d418d4f108c7bec6aa354ea4163cf2",
+  ".brain/guardianes/web_proyectos.py": "c0a640b207ed4b8c7ef0c261ef595c67751de24cc5583caa3309c28656d9f79d",
+  ".brain/guardianes/web_servidor.py": "668c1671adcd6a6e7b599d6595e857b63967e63a3003240c2fb546eda7016a5a",
   ".brain/pruebas/_plantilla.en.md": "06242a2a2b21091835e2922a523aa29b97bbd6afa4fe5603a6b35d2a3bf2ae92",
   ".brain/pruebas/_plantilla.md": "14e3cf8def6296e9ebd45f79aba9385c555ba1550ee4b3eedd989d86c9ea8073",
   ".brain/specs/_template.en.md": "4480e72e09727c9b5afeadd2122257f94e03d56fd11b10ce044d2ec6fd538108",
@@ -216,10 +216,10 @@
   "tests/test_sugeridor.py": "a151b9ae237e9466dd85497ecce82dffb1018f19a4f4fa6ce4ec849dbe9a9869",
   "tests/test_textos.py": "7b2d157fbe7151bc67e5f09e8accb3181009a25d4711bd895e98f762e1e51045",
   "tests/test_traspaso_in_out.py": "6a07aa53d2cb88cf3f2ceb1381ca5af2c7641d7f13a5a69c4fe600e1d7f0d335",
-  "tests/test_web.py": "c63f5540c16d4c6b6b6674e85f44b0403c8b68ed3d2688f45c7173a7b256d611",
+  "tests/test_web.py": "083fe55fe30f11f15c45106d863dd3a14073e6b03792aa0e179e28dc64ddf288",
   "tests/test_web_js.py": "7f1283e25cd72e96484059936fa54e2b73e9edba80dcd2006a63a433dca83f8e",
   "tests/test_web_proyectos.py": "2fea7aeee3d9f95cd6947b475aa36580f9462495edc997790d655cfea3e17877",
-  "tests/test_web_servidor.py": "e1cf33c90e346920569be9487c9729a4192f1ec9bfd64bc8eb39a06639cde705"
+  "tests/test_web_servidor.py": "c70cdd6395476b6779d38a461b9355f2c5ebd4edb061837e105e55eca3eb51ae"
  },
  "pruebas": [
   "tests.test_arranque",
@@ -269,5 +269,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.96.3"
+ "version": "1.98.1"
 }

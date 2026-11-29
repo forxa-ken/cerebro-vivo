@@ -396,6 +396,12 @@ class TestWeb(unittest.TestCase):
         # la barra de secciones de arriba ya no existe
         self.assertNotIn('id="nav"', p)
 
+    def test_nube_ya_en_servidor_ofrece_guardar_en_pc(self):
+        # v1.98.1: si todo lo marcado ya tiene copia en el servidor, «Simular» ofrece guardarlo en el PC en vez de quedarse en blanco
+        p = web.PAGINA
+        for marca in ("r.estado==='saltado'", "T.web_pc_guardar_ya", "if(!d.nuevos){if(SERV&&ya.length)"):
+            self.assertIn(marca, p)
+
     def test_desplegar_y_replegar_todo(self):
         # v1.87.0: arriba de cada columna de árbol, «Desplegar todo» y «Replegar todo»; desplegar va por tandas con tope
         p = web.PAGINA

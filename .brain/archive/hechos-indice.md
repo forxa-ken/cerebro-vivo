@@ -62,3 +62,4 @@
 | 69 (fase B) | Árbol de archivos de cada proyecto en la web, solo lectura y sin secretos (spec 097 §16, v1.83.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
 | 69 (imágenes) | Ver imágenes y texturas .tga y .blp en el árbol de archivos de la web (v1.84.0 a v1.86.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
 | 69 (desplegar) | «Desplegar todo» y «Replegar todo» en los árboles de la web (v1.87.0): probado por Darwin | 2026-11-28 | archive/hechos.md |
+| 69 (spec 101 fase 4) | Carpeta del PC desde la web del servidor: «Clonar y guardar en mi PC…», pestaña «Mi PC» y guardar en el PC un repo que ya está en el servidor (v1.98.0 y v1.98.1): probado por Darwin con Duoplanning | 2026-11-29 | archive/hechos.md |

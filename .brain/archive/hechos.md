@@ -202,3 +202,7 @@ Cerrado por orden de Darwin. Hecho en el arnés 1.34.1 a 1.35.3; Darwin decidió
 ## 69 (desplegar) · «Desplegar todo» y «Replegar todo» en los árboles de la web (v1.87.0) — PROBADO
 
 2026-11-28: arriba de cada columna de árbol (índice de Cerebro y, dentro de un proyecto, su memoria y «Archivos del proyecto») hay dos botones para abrir o cerrar todas las carpetas. Como el árbol de archivos se carga carpeta a carpeta, desplegar abre como mucho 200 por pulsación y avisa de pulsar otra vez. 921 pruebas OK; visto en el navegador (Cerebro 10/10, ProMaps 200 de 323 con aviso, replegar a 0). Darwin confirma («funcionan los botones»). **Límite:** en proyectos muy grandes hay que pulsar varias veces para abrirlo todo.
+
+## 69 (spec 101 fase 4) · Carpeta del PC desde la web del servidor (v1.98.0 y v1.98.1) — PROBADO
+
+2026-11-29: desplegadas en https://cerebro.lobohook.eu. En Chrome y Edge, «Clonar y guardar en mi PC…» elige la carpeta como un «Guardar como» y copia el repo con `.git`; pestaña «Mi PC» con «Guardar en mi PC…» y «Traer cambios de mi PC…»; «Traer una carpeta de mi PC…». La v1.98.1 añade «Ya está en el servidor: guardar en mi PC…» cuando lo marcado en «Nube» ya tiene copia (antes la simulación se quedaba en blanco). 1024 pruebas OK. Darwin lo probó con Duoplanning y confirma («funciona»). **Límite:** confirmado de forma general; no consta prueba expresa de «Traer cambios de mi PC…» ni de proyectos grandes, ni en Firefox/Safari (no lo permiten). El pendiente 69 sigue abierto: fases 2 («Sincronizar»), 3 y 5 de la spec 101 y fase 5 de la 097.

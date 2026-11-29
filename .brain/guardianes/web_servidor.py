@@ -44,12 +44,15 @@ URL_API_GITHUB = "https://api.github.com"
 # Lista cerrada de acciones por rol (se suma a la de web_proyectos.ACCIONES). Lo que no está aquí, denegado.
 # GitHub en el servidor (fase 4): solo el administrador, y solo leer y clonar. «Borrar», iniciar sesión por código de dispositivo y la
 # vista previa de carpetas NO se abren: el token sale del paso de entrada, y los clones solo caen en la carpeta del propio usuario.
-_BASE = {"ver_proyectos", "listar_carpetas", "registrar_proyecto", "buscar_en_anadir", "buscar_en_quitar"}
+# Spec 101, fase 1: sin lista que registrar ni carpetas que elegir (los proyectos son las copias de GitHub de su carpeta) ni nombre de
+# dispositivo (decisión 4).
+_BASE = {"ver_proyectos"}
 _GITHUB = {"github_estado", "github_repos", "github_simular_clonado", "github_clonar", "github_parar_clonado"}
 ACCIONES_POR_ROL = {
     "usuario": frozenset(_BASE),
-    "admin": frozenset(_BASE | _GITHUB | {"poner_dispositivo", "simular_actualizar", "simular_instalar", "actualizar_real", "instalar_real",
-                                          "tarea_pruebas", "tarea_auditor", "tarea_cerrar", "parar_tarea"}),
+    "admin": frozenset(_BASE | _GITHUB | {"simular_actualizar", "simular_instalar", "actualizar_real", "instalar_real",
+                                          "tarea_pruebas", "tarea_auditor", "tarea_cerrar", "parar_tarea",
+                                          "copia_subir"}),  # spec 101, fase 4: carpeta del PC ⇄ copia de paso
 }
 
 

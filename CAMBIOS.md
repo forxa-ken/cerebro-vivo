@@ -667,3 +667,12 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.96.3 (2026-11-28)
 - Web del servidor: la carpeta del usuario que guarda los clones («proyectos») ya no se puede añadir como si fuera un proyecto (aviso `web_err_es_contenedor`, es/en), y si una versión anterior la apuntó, no se muestra en «Mis proyectos».
+
+## 1.97.0 (2026-11-29)
+- Spec 101, fase 1 (web del servidor): «Mis proyectos» son las copias de GitHub de la carpeta del usuario, sin lista guardada; fuera del servidor «Añadir directorio», «De GitHub, en este ordenador» y «Añadir proyecto suelto» (y sus acciones). Cada copia apunta su último uso y una revisión cada hora borra las que llevan 48 h sin usarse, nunca si guardan cambios, commits sin subir o alijos; la ficha dice cuántas horas le quedan o que guarda algo. Fuera del servidor el nombre del dispositivo (decisión 4); en local sigue. Textos nuevos es/en.
+
+## 1.98.0 (2026-11-29)
+- Spec 101, fase 4 (web del servidor, Chrome y Edge): carpeta del PC. «Clonar y guardar en mi PC…» pide primero la carpeta (como un «Guardar como»), clona en el servidor y copia el repo con `.git` a esa carpeta; sigue «Clonar solo en el servidor». Pestaña «Mi PC» en la ficha: «Guardar en mi PC…» (no borra nada del PC fuera de `.git`) y «Traer cambios de mi PC…» (deja la copia del servidor igual que la carpeta, con resumen y confirmación); «Traer una carpeta de mi PC…» crea la copia desde el PC. Solo viaja lo que cambió (huella SHA-256); nunca viajan los hooks de git ni se pisa un `.git/config` existente; topes de 20 000 archivos, 12 MB por archivo y 500 MB. Nuevas rutas `/api/copia/lista` y `/api/copia/archivo` y acción `copia_subir`, solo para el administrador del servidor. Textos: «Disco» pasa a «En el servidor» y la ficha dice «Copia en el servidor». Textos nuevos es/en.
+
+## 1.98.1 (2026-11-29)
+- Web del servidor (spec 101, fase 4): si todo lo marcado en «Nube» ya tiene copia en el servidor, «Simular» ya no se queda en blanco y ofrece «Ya está en el servidor: guardar en mi PC…» (elige la carpeta y la copia con `.git`). Texto nuevo es/en.

@@ -48,6 +48,25 @@
   - **Aviso:** DeepSeek pide no exponer la clave en el navegador. Nuestro diseño la guarda en el navegador del propio usuario (es su clave, no una nuestra), pero es un riesgo a explicarle al usuario.
   - **Tiempo máximo (regla 8):** si no empieza a responder en 10 minutos, DeepSeek corta; mientras espera manda líneas vacías. Hay que poner nuestro propio tiempo máximo. Base `https://api.deepseek.com`, compatible con el formato de OpenAI (y con uno de Anthropic).
 
+### 3.2 Fase 1 en detalle (aprobada por Darwin el 2026-11-29: «luego la fase 1»)
+- **«Mis proyectos» en el servidor = las copias que hay en su carpeta** (cada subcarpeta con `.git`), sin lista guardada. Se quitan del servidor «Añadir directorio», «De GitHub, en este ordenador» y «Añadir proyecto suelto» (y sus acciones: `registrar_proyecto`, `buscar_en_*`, `listar_carpetas`). Para traer un repo: pestaña «Nube» → «Clonar». En local, todo sigue igual.
+- **Último uso** de cada copia en `datos/copias_uso.json` (fuera del repo): se apunta al abrirla o usarla (como mucho una escritura cada 10 min) y, si no consta, cuenta desde la primera revisión.
+- **Caducidad: 48 h sin uso.** Una revisión cada hora (y al arrancar el servicio) borra las copias caducadas **solo si no hay nada que perder** (sin cambios, sin commits sin subir, sin alijos: la misma comprobación `_riesgo` del borrado de clones). Si hay algo, no se borra y la ficha lo avisa. Si git no responde, no se borra.
+- La ficha del proyecto dice cuántas horas le quedan o que tiene cambios sin subir.
+- **Decisión 4:** fuera del servidor el nombre del dispositivo (diálogo, `localStorage` y la acción `poner_dispositivo` del administrador). En local se queda (spec 100 en pausa, no se borra).
+- «Borrar tras sincronizar» llega con el botón «Sincronizar» (fase 2).
+
+### 3.3 Fase 4 en detalle: carpeta del PC (aprobada por Darwin el 2026-11-29: «implementa la opción B de forma orgánica»)
+- **Origen:** al probar la v1.97.0, Darwin vio Duoplanning bajo «Disco» y creyó que estaba en su PC; pidió (1) textos que digan que es el **servidor**, (2) que al clonar se elija la carpeta del PC «como un Guardar como», y (3) poder llevar un proyecto del PC al servidor «para ir a otro sitio a trabajarlo». Descartado por Darwin: dejar proyectos fijos en el servidor (siguen las 48 h) y la descarga en ZIP.
+- **Cómo:** el navegador (Chrome y Edge; File System Access API, ya probada en la fase 0b) abre la carpeta del PC con permiso del usuario; el servidor nunca toca el PC. El servidor sigue teniendo la copia de paso, porque es la que tiene el permiso de GitHub.
+- **«Clonar y guardar en mi PC…»** (Nube → Clonar, en el servidor): primero se elige la carpeta (el gesto del clic lo exige el navegador), luego se clona en el servidor y al acabar se copia al PC en una subcarpeta con el nombre del repo (o en la elegida si ya se llama así). Se copia **con `.git`**: en el PC queda un repositorio de verdad, enlazado a GitHub, que sirve para Claude Code y `/sincronizar`. Sigue existiendo «Clonar solo en el servidor».
+- **Ficha del proyecto, pestaña «Mi PC»:** «Guardar en mi PC…» (servidor → PC) y «Traer cambios de mi PC…» (PC → servidor). En «Mis proyectos», «Traer una carpeta de mi PC…» crea la copia en el servidor desde una carpeta del PC (tiene que tener `.git`).
+- **Qué se compara:** huella SHA-256 de cada archivo en los dos lados; solo viaja lo distinto. Se saltan carpetas que se regeneran (`node_modules`, `__pycache__`, `.venv`, `venv`, `.pytest_cache`, `.mypy_cache`, `.tox`) y los enlaces simbólicos. Topes: 20 000 archivos, 12 MB por archivo, 500 MB en total.
+- **Qué se borra:** PC → servidor deja el servidor **igual que el PC** (también borra lo que en el PC ya no está), tras enseñar el resumen y pedir confirmación; si la copia del servidor guarda algo que no está en GitHub, se avisa en rojo. Servidor → PC **no borra nada del PC** fuera de `.git` (dentro de `.git` sí, para que las ramas no queden viejas); si va a sustituir archivos que ya existen en el PC, lo pregunta antes.
+- **Seguridad:** solo el administrador y solo en el servidor; rutas relativas validadas (sin `..`, sin rutas absolutas, sin seguir enlaces), siempre dentro de la carpeta del usuario; la subida usa el token de un solo uso de cada acción; cuerpo de subida con tope (17 MB). `.git/config` del servidor no lleva el token de GitHub (ya se comprueba al clonar).
+- **Textos:** «Disco» pasa a «En el servidor» en la web del servidor; «este ordenador» pasa a «el servidor»; la ficha dice «Copia en el servidor: ruta».
+- **Fuera de esta fase:** subir a GitHub desde la web (fase 2, botón «Sincronizar»).
+
 ## 4. Fuera de alcance
 - Dispositivos con nombre, marca en cada clon y papelera (spec 100, pausada): con GitHub como almacén, borrar la copia de paso no puede hacer daño.
 - Que la IA ejecute programas en el servidor (necesita la fase 5 hecha y otra spec).
@@ -68,4 +87,4 @@
 - **Abrir carpetas del PC desde la web:** solo con permiso explícito del navegador; no comprobado aún (fase 0b).
 
 ## 7. Pendiente de Darwin
-- Las 4 decisiones tomadas (2026-11-28). Fase 0 hecha y probada (§3.1): las tres comprobaciones salen bien. Falta aprobar la fase 1.
+- Las 4 decisiones tomadas (2026-11-28). Fase 0 hecha y probada (§3.1). Fase 1 programada en la v1.97.0 (2026-11-29, §3.2), con pruebas en verde; falta desplegarla y que Darwin la pruebe.

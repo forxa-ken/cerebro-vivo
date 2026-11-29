@@ -12,7 +12,7 @@
 | [arnes-skills-y-archivos-nuevos](arnes-skills-y-archivos-nuevos.md) | 7 |
 | [arnes-skills](arnes-skills.md) | 1 |
 | [arnes-traspaso-y-arranque](arnes-traspaso-y-arranque.md) | 8 |
-| [arnes-web-local](arnes-web-local.md) | 4 |
+| [arnes-web-local](arnes-web-local.md) | 6 |
 | [metodo-experimento-vmware](metodo-experimento-vmware.md) | 7 |
 | [metodo-guardianes-y-pruebas](metodo-guardianes-y-pruebas.md) | 18 |
 | [metodo-heredocs-rutas-y-comillas](metodo-heredocs-rutas-y-comillas.md) | 4 |

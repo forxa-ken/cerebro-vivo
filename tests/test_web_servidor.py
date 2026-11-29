@@ -191,17 +191,35 @@ class TestEspacio(unittest.TestCase):
         self.repo = os.path.join(self.d, "repo")
         os.makedirs(self.repo)
 
-    def test_no_se_registra_ni_se_busca_fuera(self):
+    def _copia(self, nombre, base=None):
+        """Una carpeta con `.git` dentro de la carpeta del usuario: para la web del servidor, eso es una copia de GitHub."""
+        ruta = os.path.join(base or self.prop, nombre)
+        os.makedirs(os.path.join(ruta, ".git"))
+        return ruta
+
+    def test_en_el_servidor_no_se_registra_nada_a_mano(self):
+        """Spec 101, fase 1: no hay lista guardada; registrar se niega siempre, también dentro de su carpeta."""
+        propio = os.path.join(self.prop, "mi")
+        os.makedirs(propio)
         with capa.espacio(self.datos, self.prop):
-            self.assertEqual(capa.registrar(self.repo, self.fuera), (False, "web_err_ruta"))
+            for ruta in (self.fuera, propio, self.prop):
+                self.assertEqual(capa.registrar(self.repo, ruta), (False, "web_err_servidor_copias"), ruta)
             self.assertEqual(capa.cambiar_buscar_en(self.repo, self.fuera), (False, "web_err_ruta"))
-            propio = os.path.join(self.prop, "mi")
-            os.makedirs(propio)
-            ok, _ = capa.registrar(self.repo, propio)
-            self.assertTrue(ok)
-            self.assertEqual([p["ruta"] for p in capa.cargar_proyectos(self.repo)], [propio])
-        self.assertEqual(capa.cargar_proyectos(self.repo), [])  # fuera del espacio, la lista del repo sigue vacía
-        self.assertTrue(os.path.isfile(os.path.join(self.datos, ".brain", "web_proyectos.json")))
+            self.assertEqual(capa.cargar_proyectos(self.repo), [])  # «mi» no tiene .git: no es una copia
+        self.assertFalse(os.path.exists(os.path.join(self.datos, ".brain", "web_proyectos.json")))
+        for accion in ("registrar_proyecto", "buscar_en_anadir", "buscar_en_quitar", "listar_carpetas", "poner_dispositivo"):
+            for rol in ("usuario", "admin"):
+                self.assertFalse(serv.accion_permitida(rol, accion), (rol, accion))
+
+    def test_mis_proyectos_son_las_copias_de_su_carpeta(self):
+        b, a = self._copia("b"), self._copia("A")
+        os.makedirs(os.path.join(self.prop, "sin_git"))
+        self._copia(".oculta")
+        capa._guardar_proyectos(self.repo, [{"nombre": "viejo", "ruta": self.fuera}])  # una lista local no cuenta en el servidor
+        with capa.espacio(self.datos, self.prop):
+            self.assertEqual([(p["nombre"], p["ruta"]) for p in capa.cargar_proyectos(self.repo)], [("A", a), ("b", b)])
+            self.assertEqual(capa._registrado(self.repo, b)["nombre"], "b")
+            self.assertIsNone(capa._registrado(self.repo, self.fuera))
 
     def test_el_selector_de_carpetas_no_sale(self):
         os.makedirs(os.path.join(self.prop, "a"))
@@ -217,24 +235,171 @@ class TestEspacio(unittest.TestCase):
 
     def test_dos_usuarios_no_se_ven(self):
         otro_d, otro_p = serv.espacio_de(self.cfg, EXTRA)
-        a = os.path.join(self.prop, "a")
-        os.makedirs(a)
-        with capa.espacio(self.datos, self.prop):
-            self.assertTrue(capa.registrar(self.repo, a)[0])
+        a = self._copia("a")
         with capa.espacio(otro_d, otro_p):
             self.assertEqual(capa.cargar_proyectos(self.repo), [])
-            self.assertEqual(capa.registrar(self.repo, a), (False, "web_err_ruta"))  # la carpeta del otro no se puede registrar
+            self.assertIsNone(capa._registrado(self.repo, a))  # la copia del otro no se puede abrir
 
-    def test_la_carpeta_contenedora_no_es_un_proyecto(self):
-        """La carpeta «proyectos» del usuario guarda los clones: ni se registra ni se muestra si ya estaba apuntada."""
+    # ---- spec 101, fase 4: carpeta del PC ⇄ copia de paso
+    def test_rutas_relativas_validas(self):
+        for buena in ("a.txt", "a/b.txt", ".git/HEAD", "src/.env.example"):
+            self.assertIsNotNone(capa.rel_valida(buena), buena)
+        for mala in ("", "../x", "a/../../x", "/etc/passwd", "a\\b", "C:x", "a//b", "a/./b", "a/", "x\x00y", 3, None):
+            self.assertIsNone(capa.rel_valida(mala), mala)
+
+    def _escribe(self, base, rel, texto):
+        ruta = os.path.join(base, *rel.split("/"))
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(texto)
+
+    def test_lista_y_lectura_de_una_copia(self):
+        c = self._copia("p")
+        self._escribe(c, "a.txt", "hola")
+        self._escribe(c, "src/b.py", "x = 1\n")
+        self._escribe(c, "node_modules/m/i.js", "no")
+        self._escribe(c, ".git/HEAD", "ref: refs/heads/main\n")
+        self._escribe(c, ".git/hooks/pre-commit", "#!/bin/sh\n")
+        os.makedirs(os.path.join(c, ".git", "refs", "tags"))
         with capa.espacio(self.datos, self.prop):
-            self.assertEqual(capa.registrar(self.repo, self.prop), (False, "web_err_es_contenedor"))
-            capa._guardar_proyectos(self.repo, [{"nombre": "proyectos", "ruta": self.prop}])  # apuntada por una versión anterior
-            self.assertEqual(capa.cargar_proyectos(self.repo), [])
-            dentro = os.path.join(self.prop, "uno")
-            os.makedirs(dentro)
-            self.assertTrue(capa.registrar(self.repo, dentro)[0])
-            self.assertEqual([p["nombre"] for p in capa.cargar_proyectos(self.repo)], ["uno"])
+            l = capa.ver_lista_copia("p")
+            self.assertEqual(sorted(a["r"] for a in l["archivos"]), [".git/HEAD", "a.txt", "src/b.py"])
+            self.assertIn(".git/refs/tags", l["carpetas"])  # git necesita carpetas aunque estén vacías
+            self.assertFalse(any("hooks" in x or "node_modules" in x for x in l["carpetas"]))
+            self.assertFalse(l["cortado"])
+            a = [x for x in l["archivos"] if x["r"] == "a.txt"][0]
+            self.assertEqual(a["h"], __import__("hashlib").sha256(b"hola").hexdigest())
+            self.assertEqual(capa.leer_de_copia("p", "a.txt"), b"hola")
+            for mala in ("../p/a.txt", "/a.txt", "nada.txt", "src"):
+                self.assertIsNone(capa.leer_de_copia("p", mala), mala)
+            for nombre in ("..", "no-existe", "a/b", ".git"):
+                self.assertIsNone(capa.ver_lista_copia(nombre), nombre)
+        self.assertIsNone(capa.ver_lista_copia("p"))  # fuera del servidor no hay copias
+        otro_d, otro_p = serv.espacio_de(self.cfg, EXTRA)
+        with capa.espacio(otro_d, otro_p):
+            self.assertIsNone(capa.leer_de_copia("p", "a.txt"))  # la copia de otro usuario no se lee
+
+    def test_subir_crea_escribe_y_borra_sin_salirse(self):
+        import base64
+        b = lambda t: base64.b64encode(t.encode("utf-8")).decode("ascii")  # noqa: E731
+        with capa.espacio(self.datos, self.prop):
+            codigo, res = capa.subir_a_copia({"nombre": "nuevo", "carpetas": [".git/refs/heads", "../fuera"],
+                                              "archivos": [{"r": ".git/HEAD", "b": b("ref")}, {"r": ".git/config", "b": b("[core]")},
+                                                           {"r": "a.txt", "b": b("uno")}, {"r": ".git/hooks/post-checkout", "b": b("mal")}]})
+            self.assertEqual((codigo, res), (200, {"escritos": 3, "borrados": 0}))
+            n = os.path.join(self.prop, "nuevo")
+            self.assertTrue(os.path.isdir(os.path.join(n, ".git", "refs", "heads")))
+            self.assertFalse(os.path.exists(os.path.join(n, ".git", "hooks")))  # los hooks nunca viajan
+            self.assertFalse(os.path.exists(os.path.join(self.prop, "fuera")))
+            self.assertEqual([p["nombre"] for p in capa.cargar_proyectos(self.repo)], ["nuevo"])
+            codigo, res = capa.subir_a_copia({"nombre": "nuevo", "archivos": [{"r": ".git/config", "b": b("[remote] token")}],
+                                              "borrar": ["a.txt", "../x", ".git/config"]})
+            self.assertEqual((codigo, res), (200, {"escritos": 0, "borrados": 1}))
+            with open(os.path.join(n, ".git", "config"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "[core]")  # la configuración de git que ya hay no se pisa ni se borra
+            for malo in ({"nombre": "nuevo", "archivos": [{"r": "../../escapa.txt", "b": b("x")}]},
+                         {"nombre": "nuevo", "archivos": [{"r": "a.txt", "b": "no es base64!"}]},
+                         {"nombre": "../x", "archivos": [{"r": "a.txt", "b": b("x")}]},
+                         {"nombre": "nuevo", "archivos": "no es lista"}):
+                self.assertEqual(capa.subir_a_copia(malo)[0], 400, malo)
+            self.assertFalse(os.path.exists(os.path.join(self.d, "escapa.txt")))
+            self.assertEqual(capa.subir_a_copia({"nombre": "otro", "borrar": ["a.txt"]})[0], 400)  # sin archivos no se crea nada
+        self.assertEqual(capa.ejecutar(self.repo, capa.USUARIO_LOCAL, "copia_subir", None, {"nombre": "x"})[0], 404)  # en local, no existe
+        self.assertTrue(serv.accion_permitida("admin", "copia_subir"))
+        self.assertFalse(serv.accion_permitida("usuario", "copia_subir"))
+
+    # ---- spec 101, fase 1: caducidad de las copias de paso
+    def _riesgo(self, peligro):
+        import clonar_repos as cl
+        antes = cl._riesgo
+        cl._riesgo = lambda ruta: {"peligro": peligro(ruta) if callable(peligro) else peligro}
+        self.addCleanup(setattr, cl, "_riesgo", antes)
+
+    def test_una_copia_sin_fecha_empieza_a_contar_y_no_se_borra(self):
+        a = self._copia("a")
+        self._riesgo(False)
+        self.assertEqual(capa.limpiar_copias(self.datos, self.prop, ahora=1000.0), [])
+        self.assertTrue(os.path.isdir(a))
+        self.assertEqual(capa._leer_uso(self.datos), {"a": 1000.0})
+
+    def test_caduca_a_las_48_horas_solo_si_no_guarda_nada(self):
+        a, b, c = self._copia("a"), self._copia("b"), self._copia("c")
+        self._riesgo(lambda ruta: os.path.basename(ruta) == "b")  # «b» tiene trabajo sin subir
+        hora = 3600
+        with capa.espacio(self.datos, self.prop):
+            capa.marcar_uso(a, ahora=0.0)
+            capa.marcar_uso(b, ahora=0.0)
+            capa.marcar_uso(c, ahora=float(10 * hora))
+        res = dict(capa.limpiar_copias(self.datos, self.prop, ahora=float(48 * hora + 1)))
+        self.assertEqual(res, {"a": "borrada", "b": "guardada"})
+        self.assertFalse(os.path.exists(a))
+        self.assertTrue(os.path.isdir(b) and os.path.isdir(c))
+        self.assertEqual(sorted(capa._leer_uso(self.datos)), ["b", "c"])  # la borrada sale del archivo
+
+    def test_si_git_falla_o_esta_ocupada_no_se_borra(self):
+        a = self._copia("a")
+        with capa.espacio(self.datos, self.prop):
+            capa.marcar_uso(a, ahora=0.0)
+        self._riesgo(lambda ruta: 1 / 0)
+        self.assertEqual(capa.limpiar_copias(self.datos, self.prop, ahora=1e9), [("a", "guardada")])
+        self._riesgo(False)
+        with capa.CERROJO_ESTADO:
+            capa.OCUPADOS.add(capa._clave(a))
+        self.addCleanup(capa.OCUPADOS.discard, capa._clave(a))
+        self.assertEqual(capa.limpiar_copias(self.datos, self.prop, ahora=1e9), [])
+        self.assertTrue(os.path.isdir(a))
+
+    def test_usarla_aleja_la_caducidad_y_no_escribe_a_cada_rato(self):
+        a = self._copia("a")
+        with capa.espacio(self.datos, self.prop):
+            capa.marcar_uso(a, ahora=100.0)
+            capa.marcar_uso(a, ahora=200.0)  # menos de 10 minutos después: no se vuelve a escribir
+            self.assertEqual(capa._leer_uso(self.datos), {"a": 100.0})
+            capa.marcar_uso(a, ahora=100.0 + capa.GUARDAR_USO_CADA)
+            self.assertEqual(capa._leer_uso(self.datos), {"a": 100.0 + capa.GUARDAR_USO_CADA})
+            self._riesgo(False)
+            ficha = capa.info(self.repo, {"nombre": "a", "ruta": a})
+        self.assertIn("copia", ficha)
+        capa.marcar_uso(a, ahora=1e9)  # fuera del servidor no apunta nada
+        self.assertEqual(capa._leer_uso(self.datos), {"a": 100.0 + capa.GUARDAR_USO_CADA})
+
+    def test_la_revision_pasa_por_cada_usuario_y_salta_lo_que_no_es_un_id(self):
+        self._copia("a")
+        otro_d, otro_p = serv.espacio_de(self.cfg, EXTRA)
+        self._copia("b", otro_p)
+        os.makedirs(os.path.join(self.cfg.datos, "usuarios", "..raro", "proyectos", "c", ".git"))
+        self._riesgo(False)
+        self.assertEqual(web.revisar_copias(self.cfg), {USER: [], EXTRA: []})  # primera vez: solo empiezan a contar
+        self.assertIn("a", capa._leer_uso(self.datos))
+        self.assertIn("b", capa._leer_uso(otro_d))
+
+    def test_copia_real_de_git_limpia_se_borra_y_con_un_commit_sin_subir_no(self):
+        import subprocess
+        def git(*a, cwd=None):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main"] + list(a), cwd=cwd,
+                           check=True, capture_output=True)
+        origen = os.path.join(self.d, "origen.git")
+        git("init", "--bare", origen)
+        semilla = os.path.join(self.d, "semilla")
+        git("clone", origen, semilla)
+        with open(os.path.join(semilla, "x.txt"), "w") as f:
+            f.write("x")
+        git("add", ".", cwd=semilla)
+        git("commit", "-m", "x", cwd=semilla)
+        git("push", "origin", "HEAD", cwd=semilla)
+        limpia, sucia = os.path.join(self.prop, "limpia"), os.path.join(self.prop, "sucia")
+        git("clone", origen, limpia)
+        git("clone", origen, sucia)
+        with open(os.path.join(sucia, "y.txt"), "w") as f:
+            f.write("y")
+        git("add", ".", cwd=sucia)
+        git("commit", "-m", "y", cwd=sucia)  # commit que no está en GitHub
+        with capa.espacio(self.datos, self.prop):
+            capa.marcar_uso(limpia, ahora=0.0)
+            capa.marcar_uso(sucia, ahora=0.0)
+        self.assertEqual(dict(capa.limpiar_copias(self.datos, self.prop, ahora=1e9)), {"limpia": "borrada", "sucia": "guardada"})
+        self.assertFalse(os.path.exists(limpia))
+        self.assertTrue(os.path.isfile(os.path.join(sucia, "y.txt")))
 
 
 class TestHTTP(unittest.TestCase):
@@ -356,18 +521,45 @@ class TestHTTP(unittest.TestCase):
             s, _, _ = self.pedir("/api/accion", "POST", cab_post, {"accion": accion, "token": "x"})
             self.assertEqual(s, 403, accion)
 
+    def test_carpeta_del_pc_ida_y_vuelta_por_http(self):
+        """Spec 101, fase 4: el administrador sube archivos a su copia (cuerpo grande) y los vuelve a leer; un usuario normal, nada."""
+        import base64
+        ck, k = self.entrar()
+        cab = {"Cookie": ck, "X-Clave": k}
+        grande = "x" * 20000  # más que el tope normal de 4 KB de una petición
+        s, t, _ = self.pedir("/api/token?a=copia_subir", cab=cab)
+        self.assertEqual(s, 200)
+        cuerpo = {"accion": "copia_subir", "token": json.loads(t)["token"], "nombre": "proy", "fin": True,
+                  "archivos": [{"r": ".git/HEAD", "b": base64.b64encode(b"ref: refs/heads/main\n").decode()},
+                               {"r": "docs/g.txt", "b": base64.b64encode(grande.encode()).decode()}]}
+        s, res, _ = self.pedir("/api/accion", "POST", dict(cab, Origin=BASE), cuerpo)
+        self.assertEqual(s, 200, res)
+        s, l, _ = self.pedir("/api/copia/lista?n=proy", cab=cab)
+        self.assertEqual(s, 200)
+        self.assertEqual(sorted(a["r"] for a in json.loads(l)["archivos"]), [".git/HEAD", "docs/g.txt"])
+        s, contenido, cabs = self.pedir("/api/copia/archivo?n=proy&r=docs/g.txt", cab=cab)
+        self.assertEqual((s, contenido), (200, grande))
+        self.assertEqual(dict(cabs)["Content-Disposition"], "attachment")
+        self.assertEqual(self.pedir("/api/copia/archivo?n=proy&r=../../usuarios.json", cab=cab)[0], 404)
+        self.assertEqual(self.pedir("/api/copia/lista?n=proy", cab={"Cookie": ck})[0], 403)  # sin la clave de la sesión
+        ck2, k2 = self.entrar({"id": USER, "nombre": "ana"})
+        cab2 = {"Cookie": ck2, "X-Clave": k2}
+        for ruta in ("/api/copia/lista?n=proy", "/api/copia/archivo?n=proy&r=docs/g.txt", "/api/token?a=copia_subir"):
+            self.assertEqual(self.pedir(ruta, cab=cab2)[0], 404, ruta)
+        cuerpo["token"] = "x"
+        self.assertEqual(self.pedir("/api/accion", "POST", dict(cab2, Origin=BASE), cuerpo)[0], 400)  # cuerpo grande: no se lee
+
     def test_post_exige_origen_y_clave(self):
         ck, k = self.entrar()
-        cuerpo = {"accion": "listar_carpetas", "token": "x"}
+        cuerpo = {"accion": "simular_actualizar", "ruta": "/no/existe", "token": "x"}
         self.assertEqual(self.pedir("/api/accion", "POST", {"Cookie": ck, "Origin": BASE}, cuerpo)[0], 403)                      # sin clave
         self.assertEqual(self.pedir("/api/accion", "POST", {"Cookie": ck, "X-Clave": k, "Origin": "https://malo.example"}, cuerpo)[0], 403)
         self.assertEqual(self.pedir("/api/accion", "POST", {"X-Clave": k, "Origin": BASE}, cuerpo)[0], 403)                      # sin cookie
-        s, t, _ = self.pedir("/api/token?a=listar_carpetas", cab={"Cookie": ck, "X-Clave": k})
+        s, t, _ = self.pedir("/api/token?a=simular_actualizar", cab={"Cookie": ck, "X-Clave": k})
         self.assertEqual(s, 200)
-        token = json.loads(t)["token"]
-        s, res, _ = self.pedir("/api/accion", "POST", {"Cookie": ck, "X-Clave": k, "Origin": BASE}, {"accion": "listar_carpetas", "token": token})
-        self.assertEqual(s, 200, res)
-        self.assertEqual(os.path.realpath(json.loads(res)["ruta"]), os.path.realpath(serv.espacio_de(self.cfg, ADMIN)[1]))  # empieza en SU carpeta
+        cuerpo["token"] = json.loads(t)["token"]
+        s, res, _ = self.pedir("/api/accion", "POST", {"Cookie": ck, "X-Clave": k, "Origin": BASE}, cuerpo)
+        self.assertEqual(s, 404, res)  # pasa las puertas de seguridad; luego no hay tal copia en SU carpeta
 
     def test_baja_corta_la_sesion_en_caliente(self):
         ck, k = self.entrar({"id": USER, "nombre": "ana"})
@@ -405,24 +597,16 @@ class TestHTTP(unittest.TestCase):
     def test_dispositivo_sin_sesion_no_se_ve(self):
         self.assertEqual(self.pedir("/api/dispositivo")[0], 401)
 
-    def test_el_administrador_pone_nombre_y_queda_en_la_carpeta_de_datos(self):
-        self.addCleanup(setattr, capa, "CARPETA_DISPOSITIVO", None)
-        ck, k = self.entrar()
-        cab = {"Cookie": ck, "X-Clave": k}
-        s, t, _ = self.pedir("/api/dispositivo", cab=cab)
-        self.assertEqual(s, 200)
-        self.assertIsNone(json.loads(t)["nombre"])  # aún sin nombre: la web lo pedirá
-        self.assertEqual(self._poner_nombre(ck, k, "  Servidor   Hetzner ")[1], {"nombre": "Servidor Hetzner"})
-        self.assertEqual(json.loads(self.pedir("/api/dispositivo", cab=cab)[1])["nombre"], "Servidor Hetzner")
-        self.assertTrue(os.path.isfile(os.path.join(self.datos, "dispositivo.json")))
-        self.assertEqual(self._poner_nombre(ck, k, "x\ny")[0], 400)  # un salto de línea no vale
-        self.assertEqual(json.loads(self.pedir("/api/dispositivo", cab=cab)[1])["nombre"], "Servidor Hetzner")
-
-    def test_un_usuario_corriente_no_puede_cambiar_el_nombre(self):
-        ck, k = self.entrar({"id": USER, "nombre": "ana"})
-        self.assertEqual(self.pedir("/api/dispositivo", cab={"Cookie": ck, "X-Clave": k})[0], 200)  # verlo, sí
-        self.assertIn(self._poner_nombre(ck, k, "Mio")[0], (403, 404))  # ni siquiera da el token de esa acción
+    def test_en_el_servidor_no_hay_nombre_de_dispositivo(self):
+        """Spec 101, decisión 4: ni se pide ni se guarda; ni el administrador puede ponerlo."""
+        for quien in (None, {"id": USER, "nombre": "ana"}):
+            ck, k = self.entrar(quien) if quien else self.entrar()
+            s, t, _ = self.pedir("/api/dispositivo", cab={"Cookie": ck, "X-Clave": k})
+            self.assertEqual((s, json.loads(t)), (200, {"servidor": True}))
+            self.assertIn(self._poner_nombre(ck, k, "Mio")[0], (403, 404))
         self.assertFalse(os.path.exists(os.path.join(self.datos, "dispositivo.json")))
+        s, html, _ = self.pedir("/?k=" + k, cab={"Cookie": ck})
+        self.assertNotIn("cv_dispositivo", html)  # el nombre por navegador (localStorage) ya no existe
 
     def test_la_pagina_trae_el_sitio_del_nombre_y_el_boton_salir(self):
         ck, k = self.entrar()
