@@ -37,11 +37,58 @@ class TestDesplegar(unittest.TestCase):
         self.assertNotIn("lobohook", u.lower())  # ni usuario ni carpetas de LoboHook
 
     def test_bloque_de_caddy(self):
-        self.assertEqual(dep.bloque_caddy(), "cerebro.lobohook.eu {\n\treverse_proxy 127.0.0.1:5001\n}\n")
+        self.assertEqual(dep.bloque_caddy(), "app.cerebrovivo.eu {\n\treverse_proxy 127.0.0.1:5001\n}\n"
+                                             "cerebro.lobohook.eu {\n\tredir https://app.cerebrovivo.eu{uri} permanent\n}\n")
+
+    def test_spec_102_fase_1b_mover_la_app(self):
+        # Caddyfile tal como estaba en el servidor el 2026-11-29 (LoboHook, la app y la página)
+        antes = ("lobohook.eu {\n\treverse_proxy 127.0.0.1:5000\n}\n\ncerebro.lobohook.eu {\n\treverse_proxy 127.0.0.1:5001\n}\n\n"
+                 + dep.bloque_caddy_pagina())
+        despues = dep.caddy_con_app_movida(antes)
+        self.assertIn("app.cerebrovivo.eu {\n\treverse_proxy 127.0.0.1:5001\n}\n", despues)
+        self.assertIn("cerebro.lobohook.eu {\n\tredir https://app.cerebrovivo.eu{uri} permanent\n}\n", despues)
+        self.assertNotIn("cerebro.lobohook.eu {\n\treverse_proxy", despues)
+        self.assertTrue(despues.startswith("lobohook.eu {\n\treverse_proxy 127.0.0.1:5000\n}\n"))  # LoboHook intacto
+        self.assertIn(dep.bloque_caddy_pagina(), despues)  # la página intacta
+        self.assertIsNone(dep.caddy_con_app_movida(despues))  # dos veces no cambia nada
+        with self.assertRaises(ValueError):  # sin el bloque viejo exacto no se adivina
+            dep.caddy_con_app_movida("lobohook.eu {\n\treverse_proxy 127.0.0.1:5000\n}\n")
+
+    def test_spec_102_bloque_de_caddy_de_la_pagina(self):
+        b = dep.bloque_caddy_pagina()
+        self.assertTrue(b.startswith("cerebrovivo.eu {\n\troot * /var/www/cerebrovivo\n"))
+        self.assertIn("\tfile_server\n", b)
+        self.assertIn("www.cerebrovivo.eu, info.cerebrovivo.eu {\n\tredir https://cerebrovivo.eu{uri} permanent\n}\n", b)
+        self.assertNotIn("reverse_proxy", b)  # solo archivos: ni el cerebro ni LoboHook
+        self.assertNotIn("lobohook", b.lower())
+
+    def test_spec_102_la_pagina_sube_solo_lo_publico_y_cambios(self):
+        import shutil
+        import subprocess
+        import tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        for rel in ("index.html", "datos.js", "comprobar_idiomas.py", ".nojekyll", "img/a.png", ".oculta/x.js"):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)) or d, exist_ok=True)
+            with open(os.path.join(d, rel), "w", encoding="utf-8") as f:
+                f.write("x")
+        with open(os.path.join(d, "sin_seguir.js"), "w", encoding="utf-8") as f:
+            f.write("x")
+        subprocess.run(["git", "init", "-q", d], check=True)
+        subprocess.run(["git", "-C", d, "add", "index.html", "datos.js", "comprobar_idiomas.py", ".nojekyll", "img/a.png", ".oculta/x.js"], check=True)
+        pares = dep.archivos_pagina(d, RAIZ)
+        self.assertEqual([p[0] for p in pares], ["CAMBIOS.md", "datos.js", "img/a.png", "index.html"])
+        self.assertEqual(dict(pares)["CAMBIOS.md"], os.path.join(RAIZ, "CAMBIOS.md"))
+        ruta = dep.empaquetar(pares=pares)
+        self.addCleanup(os.unlink, ruta)
+        with tarfile.open(ruta) as t:
+            self.assertEqual(sorted(t.getnames()), ["CAMBIOS.md", "datos.js", "img/a.png", "index.html"])
+        with self.assertRaises(FileNotFoundError):
+            dep.archivos_pagina(os.path.join(d, "no-existe"), RAIZ)
 
     def test_entorno_sin_secretos_y_completo_solo_con_todo(self):
         base = dep.texto_entorno()
-        self.assertIn("CEREBRO_URL_BASE=https://cerebro.lobohook.eu", base)
+        self.assertIn("CEREBRO_URL_BASE=https://app.cerebrovivo.eu", base)
         self.assertFalse(dep.entorno_completo(base))
         lleno = dep.poner_en_entorno(base, {"CEREBRO_GITHUB_ID": "1", "CEREBRO_GITHUB_SECRETO": "s", "CEREBRO_ADMIN_IDS": "2"})
         self.assertTrue(dep.entorno_completo(lleno))

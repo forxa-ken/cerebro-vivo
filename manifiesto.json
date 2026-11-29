@@ -184,7 +184,7 @@
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
   "tests/test_clonar_repos.py": "2f3f8e9fba145f5cd908ec471c4b13f434849af0105072f53bec586ab310e2f3",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
-  "tests/test_desplegar_servidor.py": "82980d649126be95d060645a4ea6df713698b64516d0611c69dfc44a34421d90",
+  "tests/test_desplegar_servidor.py": "16db998ac1dcb59f4dc53b5a4ed075bf2e5d6d5cbbdb8f16c9e97e6e136e6bc4",
   "tests/test_diagramas.py": "eb53251c9ddbaad2228a07135706d3eb3122c0c09999e99076feff6bcf1b2f13",
   "tests/test_diapositivas.py": "d7a21b88370174a2d9cb1323dd274d27520c635b201e73b736479657d8a94c8e",
   "tests/test_dispositivo.py": "851fca039fbb79364877f050b4f4d0019c3fb54677207919234d7076de45df51",
@@ -269,5 +269,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.98.1"
+ "version": "1.99.1"
 }

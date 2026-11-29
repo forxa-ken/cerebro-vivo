@@ -676,3 +676,9 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.98.1 (2026-11-29)
 - Web del servidor (spec 101, fase 4): si todo lo marcado en «Nube» ya tiene copia en el servidor, «Simular» ya no se queda en blanco y ofrece «Ya está en el servidor: guardar en mi PC…» (elige la carpeta y la copia con `.git`). Texto nuevo es/en.
+
+## 1.99.0 (2026-11-29)
+- Spec 102, fase 1: `desplegar_servidor.py --pagina [--simular]` sube la página pública (copia local de `gh-pages`, solo los archivos que sigue git, sin scripts ni ocultos, más `CAMBIOS.md`) a `/var/www/cerebrovivo` y añade a Caddy el sitio estático `cerebrovivo.eu`, con `www` e `info` redirigiendo a él (copia previa del Caddyfile, validación y vuelta atrás). No toca el servicio del cerebro ni LoboHook. En la página, «Cambios» lee primero el `CAMBIOS.md` del propio sitio y, si no está, el de GitHub.
+
+## 1.99.1 (2026-11-29)
+- Spec 102, fase 1b: la app (web del cerebro) pasa a **app.cerebrovivo.eu**; `cerebro.lobohook.eu` redirige (301). Nuevo `desplegar_servidor.py --mover-app [--simular]`: copia previa del entorno y del Caddyfile, cambia `CEREBRO_URL_BASE` y el bloque de Caddy, valida y, si falla, devuelve las copias. El despliegue normal ya no añade un bloque duplicado si la app sigue en el dominio viejo. Prueba nueva en `test_desplegar_servidor.py`.

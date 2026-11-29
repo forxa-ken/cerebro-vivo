@@ -22,7 +22,8 @@ Lista viva de **lo que falta**. Una línea por punto. **Numeración fija** (los 
 - **65:** (spec 095 APROBADA 2026-11-27, v1.67.0, sin probar por Darwin) `sugeridor.py` ya avisa al cerrar de correcciones, decisiones y órdenes repetidas sin apuntar; solo en cerebro-vivo (`sugeridor_activo: auto`). Falta: usarlo 3 chats y contar útiles frente a ruido; luego fase 2 (skills propuestas, `propuestas.md` y su aviso de tamaño) y pasarlo a los proyectos. Fase 2 (idea): ver `specs/095-anexo-skills-que-nacen-del-trabajo.md`.
 - **67:** (spec 096 APROBADA 2026-11-27; v1.68.0 a v1.70.0) Hecho: medidor `--skills --todos`, 4 skills archivadas, buscar y guardar-respuesta en el arranque. Informe en `archive/notas-chats/2026-11-27-informe-skills-clasificacion.md`. Falta: revisar `directora-de-fabrica`, `revisor-de-spec` y `fabrica` tras el 62 y el 68; Darwin prueba el arranque nuevo.
 - **68:** (orden de Darwin 2026-11-27) Experimento en ProMaps: skill larga rehecha con espina y frenos de código; ver `specs/095-anexo-skills-que-nacen-del-trabajo.md`. Falta: resultado del chat Mappro #156 (enviado); si sirve, spec de plantilla de skills largas.
-- **69:** (specs 097, 099, 100, 101) web en servidor (v1.96.3 desplegada y probada, subida a GitHub). 100 pausada. 101: fases 1 (v1.97.0) y 4 (v1.98.1) desplegadas; fase 4 probada con Duoplanning (ver hechos). Falta: fases 2/3/5; 097 fase 5.
+- **69:** (specs 097, 099-101) web en servidor; 100 pausada; 101 fases 1 y 4 hechas. Falta: 101 fases 2/3/5; 097 fase 5.
+- **70:** (spec 102) fases 1 y 1b probadas (cerebrovivo.eu y app.). Falta: fases 2-4, preguntas 2-5 (§6).
 - **66:** (idea 2 de Hermes Agent, aparcada por Darwin 2026-11-27) `buscar.py` también sobre `archive/traspasos/` y notas. Hermes busca en sesiones pasadas; Cerebro solo en `.brain/` vivo. Sin spec; tras la 095.
 
 ## Esperando tu prueba (Darwin)
