@@ -34,6 +34,7 @@ sys.path.insert(0, AQUI)
 import buscar as _buscar  # noqa: E402
 import web_proyectos as _capa  # noqa: E402
 import web_servidor as _serv  # noqa: E402
+import web_descubrir as _desc  # noqa: E402  (spec 103)
 from textos import TEXTOS, idioma, tp  # noqa: E402
 
 TOPE_DOC = 1_000_000          # un documento más grande no se sirve
@@ -836,6 +837,7 @@ function pedirNombre(d){const f=el('div');f.style.cssText='position:fixed;inset:
 (async()=>{try{T=await (await api('/api/textos')).json()}catch(e){document.body.textContent='?';return}
  $('ro').textContent=T.web_modo;await dispositivo();
  [['cerebro',T.web_pest_cerebro],['proyectos',T.web_proyectos]].forEach(x=>{const b=el('button',x[1],()=>pestana(x[0]));b.dataset.id=x[0];$('pri').appendChild(b)});
+ $('pri').appendChild(el('button',T.web_descubrir,()=>{location.href='/descubrir?k='+encodeURIComponent(K)}));
  pestana('cerebro')})();
 </script></body></html>
 """
@@ -847,7 +849,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):  # sin ruido en la terminal
         pass
 
-    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8", descarga=False, extra=()):
+    def _responder(self, codigo, cuerpo, tipo="text/plain; charset=utf-8", descarga=False, extra=(), csp=None):
         datos = cuerpo.encode("utf-8") if isinstance(cuerpo, str) else cuerpo
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
@@ -855,12 +857,12 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             self.send_header(k, v)
         if getattr(self.server, "config", None) and self.server.config.seguro:
             self.send_header("Strict-Transport-Security", "max-age=31536000")
-        if descarga:  # abierta directamente en el navegador, se descarga: nunca se pinta como página de esta web
+        if descarga and not any(k == "Content-Disposition" for k, _ in extra):  # se descarga: nunca se pinta como página de esta web
             self.send_header("Content-Disposition", "attachment")
         self.send_header("Content-Length", str(len(datos)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src blob:")
+        self.send_header("Content-Security-Policy", csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src blob:")
         self.end_headers()
         self.wfile.write(datos)
 
@@ -954,6 +956,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self._responder(302, "", extra=[("Location", "/?k=" + _serv.csrf(cfg, token))])
         if not _serv.csrf_valido(cfg, token, k):
             return self._responder(403, "403")
+        if p == "/descubrir" or p.startswith("/api/descubrir/"):  # spec 103: datos de clientes, solo el administrador
+            return _desc.privado(self, "GET", url, consulta) if rol == "admin" else self._responder(404, "404")
         sin_p = not arg("p")
         # lo que mira la memoria del propio repositorio, o gasta GitHub (aún sin inicio de sesión por usuario), solo para el administrador / nadie
         if (rol != "admin" and sin_p and p in ("/api/estado", "/api/lista", "/api/doc", "/api/buscar")) or \
@@ -967,10 +971,14 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         consulta = urllib.parse.parse_qs(url.query)
+        if url.path.startswith(_desc.PUBLICAS):  # spec 103: enlace del cliente y PC de casa (cada uno con su propio control)
+            return _desc.publico(self, "GET", url, consulta, HOSTS)
         if getattr(self.server, "config", None):
             return self._get_servidor(url, consulta)
         if not self._autorizado(consulta):
             return self._responder(403, "403")
+        if url.path == "/descubrir" or url.path.startswith("/api/descubrir/"):
+            return _desc.privado(self, "GET", url, consulta)
         return self._servir_get(url, consulta, _capa.USUARIO_LOCAL, None)
 
     def _servir_get(self, url, consulta, usuario, rol_servidor):
@@ -1049,6 +1057,10 @@ class Manejador(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urllib.parse.urlsplit(self.path)
+        if url.path.startswith(_desc.PUBLICAS):  # spec 103: el cliente responde y el PC de casa sube
+            return _desc.publico(self, "POST", url, urllib.parse.parse_qs(url.query), HOSTS)
+        if url.path.startswith("/api/descubrir/"):
+            return self._post_descubrir(url)
         if url.path != "/api/accion":
             return self._no_permitido()
         origen = self.headers.get("Origin")
@@ -1086,6 +1098,22 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         else:
             codigo, res = _capa.ejecutar(self.server.raiz, _capa.USUARIO_LOCAL, datos["accion"], datos.get("ruta"), datos)
         self._responder(codigo, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+
+    def _post_descubrir(self, url):
+        """Spec 103: mismas barreras que /api/accion (sesión de administrador o clave local, clave en cabecera, origen y host
+        exactos); las órdenes de Descubrimiento no pasan por la capa de reglas de proyectos."""
+        origen = self.headers.get("Origin")
+        servidor = getattr(self.server, "config", None)
+        if servidor:
+            sesion = self._sesion_servidor()
+            ok = bool(sesion) and sesion[1] == "admin" and (self.headers.get("Host") or "").lower() == servidor.host \
+                and _serv.csrf_valido(servidor, sesion[2], self.headers.get("X-Clave")) \
+                and (origen is None or origen == servidor.url_base)
+        else:
+            ok = self._autorizado({}) and (origen is None or self._origen_propio(origen))
+        if not ok:
+            return self._responder(403, "403")
+        return _desc.privado(self, "POST", url, urllib.parse.parse_qs(url.query))
 
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _no_permitido
 
