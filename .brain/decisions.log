@@ -409,3 +409,4 @@
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.5: el script .bat se guarda donde elijas (showSaveFilePicker, con descarga normal de plan B); 1066 OK; sin probar en Chrome real ni desplegada | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.5 (commit f3a0893) desplegada en app.cerebrovivo.eu: 200, LoboHook 200 | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.6: el .bat de clonado enlaza con AddOns de WoW si el proyecto trae .toc (mklink /J, pregunta con propuesta _retail_); probado en Windows real; 1069 OK; sin desplegar | Cambio pequeño
+2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.6 (commit 8a448f5) desplegada en app.cerebrovivo.eu: 200, LoboHook 200 | Cambio pequeño
