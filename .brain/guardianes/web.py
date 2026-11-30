@@ -749,10 +749,14 @@ async function ghSimularBorrado(sel,fc,sal){limpia(sal);const n=sel();if(!n.leng
   ghSeguir(sal,j.id)}))}
 // v1.100.3: el servidor escribe un .bat que clona el repositorio (sin claves) y el navegador lo descarga; sirve cuando es demasiado grande para copiarlo por la web
 function botonScript(nombre){const d=el('div'),m=el('div');d.style.margin='6px 0';
- const b=el('button',T.web_pc_script+(nombre?' ('+nombre+')':''),async()=>{m.textContent='';try{let nom=nombre;
+ const b=el('button',T.web_pc_script+(nombre?' ('+nombre+')':''),async()=>{m.textContent='';try{let nom=nombre,h=null;
+  // se elige dónde guardarlo (Chrome y Edge); el diálogo va primero porque pide un clic reciente. Si el navegador lo rechaza o no lo tiene, descarga normal
+  if('showSaveFilePicker' in window){try{h=await window.showSaveFilePicker({suggestedName:'clonar-'+nombre.split('/').pop()+'.bat'})}catch(e){if(e.name==='AbortError')return;h=null}}
   if(nom.indexOf('/')<0){const l=await (await api('/api/github/repos')).json(),f=l.repos.find(x=>x.nombre.split('/').pop()===nom);if(!f)throw new Error(T.web_pc_script_err);nom=f.nombre}  // desde un proyecto solo se sabe la carpeta: se busca su dueño en GitHub
   const r=await api('/api/github/script?r='+encodeURIComponent(nom));
-  const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='clonar-'+nom.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  const bl=await r.blob();
+  if(h){try{const w=await h.createWritable();await w.write(bl);await w.close();m.textContent=T.web_pc_script_guardado;return}catch(e){h=null}}
+  const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='clonar-'+nom.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
   m.textContent=T.web_pc_script_aviso}catch(x){m.textContent=x.message||T.web_pc_script_err}});
  d.appendChild(b);d.appendChild(m);return d}
 function barra(pct){const b=el('div'),i=el('i');b.className='pb';i.style.width=pct+'%%';b.appendChild(i);return b}

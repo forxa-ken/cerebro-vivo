@@ -95,6 +95,7 @@ class TestValidaciones(Base):
         import web
         self.assertIn("if(SERV)c.appendChild(botonScript(n))", web.PAGINA)
         self.assertIn("api('/api/github/repos')", web.PAGINA)  # desde un proyecto se busca el dueno del repositorio
+        self.assertIn("showSaveFilePicker", web.PAGINA)  # se elige dónde guardar el .bat (con descarga normal como plan B)
 
     def test_script_de_clonado_rechaza_nombres_peligrosos(self):
         for malo in ("", "solo", "a/b/c", "a/b & calc", "a/b\"&calc&\"", "a/..", "../x", "a/b%PATH%", "a/b\nc", "x y/z", "a/con",

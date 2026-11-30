@@ -698,3 +698,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.100.4 (2026-11-30)
 - El botón «Descargar script para clonar en este PC» también sale en la pestaña «Mi PC» de cada proyecto del servidor (busca solo el dueño del repositorio en GitHub). Prueba nueva en `test_clonar_repos.py`.
+
+## 1.100.5 (2026-11-30)
+- El script `.bat` se guarda donde elijas: Chrome y Edge abren «Guardar como» (`showSaveFilePicker`); si el navegador lo rechaza o no lo tiene, descarga normal. Sin probar en un Chrome real: algunos navegadores bloquean guardar `.bat` con ese diálogo y entonces cae a la descarga normal.

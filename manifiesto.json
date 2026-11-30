@@ -87,8 +87,8 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "b687e6faa879954a33e8effb40fb9654944b841d3b2eb6bc49431126a61840b9",
-  ".brain/guardianes/web.py": "ce1912e91d0575d091c0fec0813fe6c35beb1f8d6a11db4f5e7ccbcae0083ca0",
+  ".brain/guardianes/textos.py": "0f837878438d8937505a7d418ddfad3943b74019e6cec749d27ed0aac08341c1",
+  ".brain/guardianes/web.py": "d4bd28ad6fd44d2364431acfd7c40503de2915957cf9d7c75ed3f7bfdcbd40d5",
   ".brain/guardianes/web_descubrir.py": "aba462d8248472564b0b18adca41a5234e00f16ebba37a63f9afcfca455138d1",
   ".brain/guardianes/web_proyectos.py": "c0a640b207ed4b8c7ef0c261ef595c67751de24cc5583caa3309c28656d9f79d",
   ".brain/guardianes/web_servidor.py": "668c1671adcd6a6e7b599d6595e857b63967e63a3003240c2fb546eda7016a5a",
@@ -188,7 +188,7 @@
   "tests/test_borrar_todo.py": "973c37729b9d9a7cacb11705338e0f31c384537e0d2edc676cf472c01cafc5c0",
   "tests/test_buscar.py": "112d758273f47c9a962d3fba3e1597da527de74b88cc52e7e0cb719ec1094c58",
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
-  "tests/test_clonar_repos.py": "fdb8a27560271d566e026fc120aa2584809dd02a480c09682a574ce430bc6f72",
+  "tests/test_clonar_repos.py": "79b8186718de2a69bda38917c74c25c8f2925a099c856112f7ccc2503425ad42",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
   "tests/test_descubrir.py": "2a9a39cfeff92234de1aadc5eb0aab81009dd5b7540b45b73fb3fbed90877f1d",
   "tests/test_desplegar_servidor.py": "16db998ac1dcb59f4dc53b5a4ed075bf2e5d6d5cbbdb8f16c9e97e6e136e6bc4",
@@ -277,5 +277,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.100.4"
+ "version": "1.100.5"
 }
