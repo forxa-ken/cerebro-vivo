@@ -106,6 +106,57 @@ class TestSincronizar(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("remoto", lineas[0])
 
+    # --- spec 094: modo up ---
+    def test_up_sube_commits(self):
+        escribir(self.b, "z.txt", "3\n")
+        g(self.b, "add", ".")
+        g(self.b, "commit", "-m", "local")
+        lineas, codigo = sincronizar.subir(self.b, lengua="es")
+        self.assertEqual(codigo, 0)
+        self.assertIn("Subidos 1", lineas[-1])
+        self.assertEqual(g(self.origen, "rev-list", "--count", "main").strip(), "2")
+
+    def test_up_nada_que_subir(self):
+        lineas, codigo = sincronizar.subir(self.b, lengua="es")
+        self.assertEqual(codigo, 0)
+        self.assertIn("nada que subir", lineas[0])
+
+    def test_up_sucio_sin_mensaje_pide_decidir(self):
+        escribir(self.b, "z.txt", "3\n")
+        lineas, codigo = sincronizar.subir(self.b, lengua="es")
+        self.assertEqual(codigo, 2)
+        self.assertEqual(g(self.origen, "rev-list", "--count", "main").strip(), "1")
+        self.assertEqual(g(self.b, "rev-list", "--count", "HEAD").strip(), "1")
+
+    def test_up_sucio_con_mensaje_commitea_y_sube(self):
+        escribir(self.b, "z.txt", "3\n")
+        lineas, codigo = sincronizar.subir(self.b, mensaje="añade z", lengua="es")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(g(self.origen, "rev-list", "--count", "main").strip(), "2")
+
+    def test_up_simular_no_toca(self):
+        escribir(self.b, "z.txt", "3\n")
+        lineas, codigo = sincronizar.subir(self.b, simular=True, mensaje="m", lengua="es")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(g(self.origen, "rev-list", "--count", "main").strip(), "1")
+        self.assertEqual(g(self.b, "rev-list", "--count", "HEAD").strip(), "1")
+
+    def test_up_con_cosas_nuevas_en_github_no_sube(self):
+        self.subir_desde_a()
+        escribir(self.b, "z.txt", "3\n")
+        g(self.b, "add", ".")
+        g(self.b, "commit", "-m", "local")
+        lineas, codigo = sincronizar.subir(self.b, lengua="es")
+        self.assertEqual(codigo, 1)
+        self.assertIn("primero hay que bajarlos", lineas[0])
+        self.assertEqual(g(self.origen, "rev-list", "--count", "main").strip(), "2")
+
+    def test_up_sin_remoto(self):
+        sin = os.path.join(self.tmp.name, "sin")
+        os.makedirs(sin)
+        g(sin, "init", "-b", "main")
+        self.assertEqual(sincronizar.subir(sin, lengua="es")[1], 1)
+
     def test_textos_es_en_paridad(self):
         claves = [k for k in textos.TEXTOS["es"] if k.startswith("sync_")]
         self.assertTrue(claves)

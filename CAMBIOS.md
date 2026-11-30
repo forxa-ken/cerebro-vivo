@@ -704,3 +704,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.100.6 (2026-11-30)
 - Script `.bat` de clonado: si el proyecto es un **addon de WoW** (su copia en el servidor trae un `.toc` en la raíz), tras clonar pregunta si enlazar la carpeta con `Interface\AddOns` del juego (`mklink /J`, sin administrador: lo que cambies en una aparece en la otra). Propone `_retail_`; Enter la acepta, otra ruta la usa, `N` no enlaza. El nombre de la carpeta es el del `.toc` (WoW lo exige). Los demás proyectos no llevan nada de esto. Probado en Windows real con una carpeta AddOns falsa. Se quita `chcp 65001` del `.bat` (impedía leer la respuesta; los textos no llevan tildes).
+
+## 1.101.0 (2026-11-30)
+- `/sincronizar up` (spec 094): pareja de `down`. Antes de irte a otro ordenador, sube lo hecho aquí; si hay archivos sin commitear, los lista y solo los commitea con `--mensaje`; nunca `--force`, y si GitHub tiene novedades, no sube y manda a bajar primero. `/sincronizar` sin palabra sigue siendo `down`.
