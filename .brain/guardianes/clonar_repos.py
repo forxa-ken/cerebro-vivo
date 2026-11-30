@@ -104,6 +104,29 @@ def nombre_valido(texto):
     return texto.split(".")[0].lower() not in RESERVADOS
 
 
+def script_clonado(nombre):
+    """(nombre del archivo, texto) de un .bat de Windows que clona `propietario/repositorio` en la carpeta donde se guarde.
+    Sin claves ni rutas: el nombre se valida aquí, antes de escribirlo en el archivo (solo letras, cifras, punto, guion y guion bajo).
+    ErrorGitHub si no es un nombre con esa forma."""
+    prop, barra, rep = nombre.partition("/") if isinstance(nombre, str) else ("", "", "")
+    if not barra or not (nombre_valido(prop) and nombre_valido(rep)) or len(nombre) > 200:
+        raise ErrorGitHub("web_gh_err_clon_nombre", 400)
+    url = "https://github.com/%s/%s.git" % (prop, rep)
+    lineas = [
+        "@echo off", "chcp 65001 >nul", 'cd /d "%~dp0"', "echo.",
+        "echo " + tp("bat_clonando") % nombre,
+        "where git >nul 2>nul", "if errorlevel 1 goto singit",
+        'if exist "%s\\" goto existe' % rep,
+        'git clone "%s"' % url, "if errorlevel 1 goto fallo",
+        "echo.", "echo " + tp("bat_ok") % rep, "goto fin",
+        ":singit", "echo " + tp("bat_sin_git"), "goto fin",
+        ":existe", "echo " + tp("bat_existe") % rep, "goto fin",
+        ":fallo", "echo " + tp("bat_fallo"),
+        ":fin", "echo.", "echo " + tp("bat_pausa"), "pause >nul", "",
+    ]
+    return "clonar-%s.bat" % rep, "\r\n".join(lineas)
+
+
 def carpeta_sugerida():
     return os.path.join(os.path.expanduser("~"), "Proyectos")
 
@@ -345,6 +368,9 @@ def estado(ident):
         if not t:
             return None
         its = _publico(t["items"])
+        for pub, orig in zip(its, t["items"]):   # barra de progreso: lo ya descargado frente al tamaño del repositorio (aproximado)
+            if pub["estado"] == "clonando" and orig.get("kb"):
+                pub["avance"] = max(0, min(99, _tamano_kb(orig["destino"], tope=20000) * 100 // orig["kb"]))
         cuenta = lambda e: sum(1 for i in its if i["estado"] == e)   # noqa: E731
         return {"estado": t["estado"], "repos": its, "clonados": cuenta("ok"), "saltados": cuenta("saltado") + cuenta("conflicto"),
                 "fallidos": cuenta("fallido"), "carpeta": t["carpeta"], "borrados": cuenta("borrado"), "tipo": t.get("tipo", "clonar")}

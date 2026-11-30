@@ -549,6 +549,19 @@ class TestHTTP(unittest.TestCase):
         cuerpo["token"] = "x"
         self.assertEqual(self.pedir("/api/accion", "POST", dict(cab2, Origin=BASE), cuerpo)[0], 400)  # cuerpo grande: no se lee
 
+    def test_script_para_clonar_en_el_pc(self):
+        """v1.100.3: el administrador descarga un .bat que clona; un usuario normal, nada; un nombre peligroso, error."""
+        ck, k = self.entrar()
+        cab = {"Cookie": ck, "X-Clave": k}
+        s, t, cabs = self.pedir("/api/github/script?r=forxa-ken/yu-gi-wow", cab=cab)
+        self.assertEqual(s, 200)
+        self.assertIn('git clone "https://github.com/forxa-ken/yu-gi-wow.git"', t)
+        self.assertIn("clonar-yu-gi-wow.bat", dict(cabs)["Content-Disposition"])
+        self.assertEqual(self.pedir("/api/github/script?r=a/b%26calc", cab=cab)[0], 400)
+        self.assertEqual(self.pedir("/api/github/script?r=forxa-ken/yu-gi-wow", cab={"Cookie": ck})[0], 403)
+        ck2, k2 = self.entrar({"id": USER, "nombre": "ana"})
+        self.assertEqual(self.pedir("/api/github/script?r=forxa-ken/yu-gi-wow", cab={"Cookie": ck2, "X-Clave": k2})[0], 404)
+
     def test_post_exige_origen_y_clave(self):
         ck, k = self.entrar()
         cuerpo = {"accion": "simular_actualizar", "ruta": "/no/existe", "token": "x"}

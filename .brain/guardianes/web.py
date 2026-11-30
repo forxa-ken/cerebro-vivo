@@ -441,6 +441,7 @@ button.on{background:var(--a);color:var(--f);border-color:var(--a)}button.on:act
 #caja{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:16px;width:min(640px,100vw);max-height:92vh;display:flex;flex-direction:column;gap:10px}
 #caja .lista{overflow:auto;border:1px solid var(--b);border-radius:6px;min-height:120px;max-height:45vh}
 #caja .barra{display:flex;gap:8px;flex-wrap:wrap}#caja .ruta{font-weight:600;overflow-wrap:anywhere}
+.pb{height:8px;background:var(--b);border-radius:4px;overflow:hidden;margin:4px 0 8px}.pb i{display:block;height:100%%;background:var(--a);transition:width .3s}
 .fila{padding:10px 12px;border-bottom:1px solid var(--b);cursor:pointer}.fila:hover{background:var(--f)}.fila:active{background:var(--a);color:var(--f)}
 #aviso{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--a);color:var(--f);padding:10px 14px;border-radius:8px;z-index:20;overflow-wrap:anywhere;font-weight:600}
 main{display:grid;grid-template-columns:minmax(180px,250px) minmax(180px,260px) 1fr;gap:12px;padding:12px 16px}
@@ -718,6 +719,7 @@ async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal
  let d;try{d=await post('github_simular_clonado',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
  sal.appendChild(el('p',T.web_gh_clon_resumen.replace('NN',d.nuevos).replace('SS',tam(d.kb)).replace('LL',tam(Math.round(d.libre/1024)))+' '+d.carpeta));
  d.repos.forEach(r=>sal.appendChild(el('div',r.nombre+' → '+r.local+' · '+T['web_gh_clon_e_'+r.estado]+(r.superficial?' · '+T.web_gh_clon_superficial:''))));
+ if(SERV)d.repos.forEach(r=>sal.appendChild(botonScript(r.nombre)));
  if(!d.cabe){sal.appendChild(el('p',T.web_gh_clon_sin_espacio));return}
  // spec 101, fase 4: si ya están en el servidor no hay nada que clonar, pero se pueden guardar en el PC igual
  const ya=d.repos.filter(r=>r.estado==='saltado').map(r=>(r.local||'').split('/').pop()).filter(x=>x);
@@ -727,10 +729,10 @@ async function ghSimular(sel,fc,sal){limpia(sal);const n=sel();if(!n.length){sal
  sal.appendChild(el('p',T.web_gh_clon_no_viaja));
  // spec 101, fase 4: en el servidor, «Guardar como»: primero se elige la carpeta del PC (el navegador lo exige en el clic), luego se clona
  // en el servidor y, al acabar, se copia a esa carpeta (con .git: en el PC queda un repositorio de verdad)
- const clonar=async dir=>{let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
+ const clonar=async dir=>{sal.textContent=T.web_cargando;let j;try{j=await post('github_clonar',{repos:n,carpeta:fc.value})}catch(x){sal.textContent=x.message;return}
   const e=await ghSeguir(sal,j.id);if(!dir||!e)return;const res=el('div');sal.appendChild(res);
   for(const r of e.repos.filter(r=>r.estado==='ok'||r.estado==='saltado')){const s=el('p');res.appendChild(s);const nom=(r.local||'').split('/').pop();
-   try{await guardarEnPC(nom,dir,s)}catch(x){s.textContent=nom+': '+x.message}}};
+   try{await guardarEnPC(nom,dir,s)}catch(x){s.textContent=nom+': '+x.message;s.appendChild(botonScript(r.nombre))}}};
  if(SERV&&PCOK)sal.appendChild(el('button',T.web_pc_clonar_guardar,async()=>{const dir=await elegirCarpeta('readwrite');if(dir)clonar(dir)}));
  sal.appendChild(el('button',SERV?T.web_pc_clonar_solo:T.web_gh_clon_confirmar,async()=>{if(!SERV&&!confirm(T.web_gh_clon_confirma+'\\n'+d.carpeta))return;clonar(null)}));
  if(SERV&&!PCOK)sal.appendChild(el('p',T.web_pc_sin_navegador))}
@@ -745,10 +747,17 @@ async function ghSimularBorrado(sel,fc,sal){limpia(sal);const n=sel();if(!n.leng
  sal.appendChild(el('button',T.web_gh_borrar_confirmar,async()=>{const t=prompt(T.web_gh_borrar_pide.replace('PP',T.web_gh_borrar_palabra));if(t===null)return;
   let j;try{j=await post('github_borrar',{repos:n,carpeta:fc.value,texto:t.trim(),forzar:forzar})}catch(x){sal.textContent=x.message;return}
   ghSeguir(sal,j.id)}))}
+// v1.100.3: el servidor escribe un .bat que clona el repositorio (sin claves) y el navegador lo descarga; sirve cuando es demasiado grande para copiarlo por la web
+function botonScript(nombre){const d=el('div'),m=el('div');d.style.margin='6px 0';
+ const b=el('button',T.web_pc_script+(nombre?' ('+nombre+')':''),async()=>{m.textContent='';try{const r=await api('/api/github/script?r='+encodeURIComponent(nombre));
+  const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='clonar-'+nombre.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  m.textContent=T.web_pc_script_aviso}catch(x){m.textContent=x.message||T.web_pc_script_err}});
+ d.appendChild(b);d.appendChild(m);return d}
+function barra(pct){const b=el('div'),i=el('i');b.className='pb';i.style.width=pct+'%%';b.appendChild(i);return b}
 async function ghSeguir(sal,id){limpia(sal);const p=el('div'),b=el('button',T.web_gh_clon_parar,async()=>{try{await post('github_parar_clonado',{id:id})}catch(x){}});sal.appendChild(b);sal.appendChild(p);
  for(;;){let e;try{e=await (await api('/api/github/clonado?id='+encodeURIComponent(id))).json()}catch(x){p.textContent=x.message;return}
   limpia(p);e.repos.forEach(r=>{const t=r.nota&&r.nota.indexOf('web_')===0?T[r.nota]:r.nota;
-   p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')))});
+   p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')+(r.avance!==undefined?' · '+r.avance+' %%':'')));if(r.avance!==undefined)p.appendChild(barra(r.avance))});
   if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+(e.tipo==='borrar'?T.web_gh_borrar_fin.replace('AA',e.borrados):T.web_gh_clon_fin.replace('AA',e.clonados)).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados&&e.tipo!=='borrar')p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return e}
   await new Promise(r=>setTimeout(r,2000));if(!document.body.contains(p))return}}
 async function ghEntrar(c,s){let d;try{d=await post('github_iniciar',{})}catch(x){s.textContent=x.message;return}
@@ -774,7 +783,7 @@ async function listaServ(n){const r=await fetch('/api/copia/lista?n='+encodeURIC
  if(!r.ok)throw new Error(T.web_error);const l=await r.json();if(l.cortado)throw new Error(T.web_pc_err_muchos);return l}
 function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 async function bajarA(dir,partes){for(const p of partes)dir=await dir.getDirectoryHandle(p,{create:true});return dir}
-async function elegirCarpeta(modo){try{return await window.showDirectoryPicker({mode:modo})}catch(e){if(e.name==='AbortError')return null;throw e}}
+async function elegirCarpeta(modo){try{return await window.showDirectoryPicker({mode:modo})}catch(e){if(e.name==='AbortError')return null;alert(T.web_pc_err_carpeta+'\\n'+e.name+': '+e.message);return null}}
 async function guardarEnPC(nombre,dir,sal){sal.textContent=T.web_cargando;
  const l=await listaServ(nombre);if(!l)throw new Error(T.web_pc_err_sin_copia);
  const dest=dir.name===nombre?dir:await dir.getDirectoryHandle(nombre,{create:true});
@@ -786,10 +795,12 @@ async function guardarEnPC(nombre,dir,sal){sal.textContent=T.web_cargando;
  const sobran=Object.keys(enPC).filter(r=>!esGit(r)&&!serv.has(r)).length;
  if(pisa&&!confirm(T.web_pc_confirma_pisar.replace('NN',pisa)+'\\n'+dest.name))return null;
  for(const c of l.carpetas)await bajarA(dest,c.split('/'));
- let i=0;for(const a of escribir){i++;sal.textContent=T.web_pc_guardando.replace('AA',i).replace('BB',escribir.length);
+ const bar=barra(0);if(sal.parentNode)sal.parentNode.insertBefore(bar,sal.nextSibling);
+ let i=0;for(const a of escribir){i++;sal.textContent=T.web_pc_guardando.replace('AA',i).replace('BB',escribir.length);bar.firstChild.style.width=Math.round((i-1)*100/escribir.length)+'%%';
   const partes=a.r.split('/'),fn=partes.pop(),d=await bajarA(dest,partes);
   const buf=await (await api('/api/copia/archivo?n='+encodeURIComponent(nombre)+'&r='+encodeURIComponent(a.r))).arrayBuffer();
   const w=await (await d.getFileHandle(fn,{create:true})).createWritable();await w.write(buf);await w.close()}
+ bar.firstChild.style.width='100%%';
  for(const r of borrar){const partes=r.split('/'),fn=partes.pop();try{let d=dest;for(const p of partes)d=await d.getDirectoryHandle(p);await d.removeEntry(fn)}catch(e){}}
  const t=T.web_pc_guardado.replace('PP',dest.name).replace('AA',escribir.length)+(sobran?' '+T.web_pc_sobran.replace('NN',sobran):'');sal.textContent=t;return t}
 async function guardarBoton(nombre,sal){if(!PCOK){sal.textContent=T.web_pc_sin_navegador;return}const dir=await elegirCarpeta('readwrite');if(!dir)return;
@@ -1034,6 +1045,15 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if p == "/api/copia/archivo":  # spec 101, fase 4: un archivo de la copia, para guardarlo en la carpeta del PC
                 datos = _capa.leer_de_copia(arg("n"), arg("r"))
                 return self._responder(404, "404") if datos is None else self._responder(200, datos, "application/octet-stream", descarga=True)
+            if p == "/api/github/script":  # v1.100.3: .bat que clona un repositorio en la carpeta donde se guarde (sin claves; nombre validado)
+                import clonar_repos as _cl
+                import github_login as _gh
+                try:
+                    nombre, texto = _cl.script_clonado(arg("r"))
+                except _gh.ErrorGitHub as e:
+                    return self._responder(e.codigo, json.dumps({"error": e.texto()}, ensure_ascii=False), "application/json; charset=utf-8")
+                return self._responder(200, texto, "application/octet-stream", descarga=True,
+                                       extra=[("Content-Disposition", 'attachment; filename="%s"' % nombre)])
             if p == "/api/github/clonado":  # spec 097, fase 3: cómo va el clonado (solo mirar)
                 e = _capa.estado_clonado(arg("id"))
                 return self._responder(404, "404") if e is None else self._responder(200, json.dumps(e, ensure_ascii=False), "application/json; charset=utf-8")

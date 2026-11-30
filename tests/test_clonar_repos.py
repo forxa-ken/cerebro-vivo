@@ -80,6 +80,23 @@ class TestValidaciones(Base):
         for malo in ("", ".", "..", "a/b", "a\\b", "x y", "con", "NUL", "com1.txt", "abc.", "a:b", "../x", 5, None):
             self.assertFalse(cl.nombre_valido(malo), repr(malo))
 
+    def test_script_de_clonado(self):
+        nombre, texto = cl.script_clonado("forxa-ken/yu-gi-wow")
+        self.assertEqual(nombre, "clonar-yu-gi-wow.bat")
+        self.assertIn('git clone "https://github.com/forxa-ken/yu-gi-wow.git"', texto)
+        self.assertIn('cd /d "%~dp0"', texto)            # clona donde esté guardado el archivo
+        self.assertIn("pause", texto)                    # la ventana no se cierra de golpe
+        self.assertIn("where git", texto)                # avisa si falta git
+        self.assertIn("\r\n", texto)
+        self.assertNotIn("token", texto.lower())         # sin claves
+        self.assertEqual(texto.count("git clone"), 1)
+
+    def test_script_de_clonado_rechaza_nombres_peligrosos(self):
+        for malo in ("", "solo", "a/b/c", "a/b & calc", "a/b\"&calc&\"", "a/..", "../x", "a/b%PATH%", "a/b\nc", "x y/z", "a/con",
+                     "a/" + "b" * 300, None, 5, ["a/b"]):
+            with self.assertRaises(gh.ErrorGitHub, msg=repr(malo)):
+                cl.script_clonado(malo)
+
     def test_carpeta_relativa_vacia_o_dentro_de_brain_se_rechaza(self):
         for mala in ("", "   ", "relativa/x", None, 5, os.path.join(self.tmp, ".brain", "x"), "x" * 600):
             with self.assertRaises(gh.ErrorGitHub, msg=repr(mala)):
@@ -240,6 +257,28 @@ class TestClonadoSimulado(Base):
             cl.parar({"id": ident})
         with self.assertRaises(gh.ErrorGitHub):
             cl.parar({"id": "no-existe"})
+
+    def test_barra_de_progreso_mientras_clona(self):
+        hecho, seguir = threading.Event(), threading.Event()
+
+        def con_datos(args, env, timeout, parar):
+            os.makedirs(args[-1], exist_ok=True)
+            with open(os.path.join(args[-1], "pack"), "wb") as f:
+                f.write(b"x" * 1024 * 50)          # 50 KB ya descargados
+            hecho.set()
+            seguir.wait(10)
+            return 0, ""
+        cl.GIT = con_datos
+        self.listado["repos"][0]["kb"] = 100       # el repositorio pesa 100 KB: va por la mitad
+        cl.simular(self.datos("yo/uno"))
+        ident = cl.clonar(self.datos("yo/uno"))["id"]
+        self.assertTrue(hecho.wait(10))
+        medio = cl.estado(ident)["repos"][0]
+        seguir.set()
+        fin = self.esperar(ident)["repos"][0]
+        self.assertEqual(medio["estado"], "clonando")
+        self.assertEqual(medio["avance"], 50)
+        self.assertNotIn("avance", fin)
 
     def test_estado_de_un_clonado_inexistente(self):
         self.assertIsNone(cl.estado("nada"))

@@ -688,3 +688,9 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.100.1 (2026-11-29)
 - Descubrimiento: al cambiar de pestaña la web recarga el proyecto del servidor, así las respuestas del cliente y los enlaces activos aparecen sin volver a abrir el proyecto. Prueba nueva en `test_descubrir.py`.
+
+## 1.100.2 (2026-11-30)
+- Clonado desde GitHub: **barra de progreso** (en el servidor, aproximada: lo descargado frente al tamaño del repositorio; en la copia al PC, archivo a archivo). Al elegir carpeta se muestra «Cargando…» al instante y, si el navegador rechaza la carpeta con un error distinto de cancelar, ahora lo dice en un aviso (antes el botón parecía no hacer nada). Pruebas nuevas en `test_clonar_repos.py`.
+
+## 1.100.3 (2026-11-30)
+- Clonado desde GitHub (modo servidor): botón **«Descargar script para clonar en este PC»**. El servidor escribe un `.bat` (sin claves, con el nombre del repositorio validado) que clona en la carpeta donde se guarde, avisa si falta git, no pisa una carpeta que ya existe y espera una tecla al final. Sirve para repositorios demasiado grandes para copiarlos por la web (más de 20 000 archivos o 500 MB). Ruta nueva `/api/github/script` (solo administrador), textos es/en y pruebas en `test_clonar_repos.py` y `test_web_servidor.py`. Probado el `.bat` en Windows real (clonado y repetición); la rama «sin git» no se probó.
