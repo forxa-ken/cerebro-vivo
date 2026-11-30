@@ -695,3 +695,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 ## 1.100.3 (2026-11-30)
 - Clonado desde GitHub (modo servidor): botón **«Descargar script para clonar en este PC»**. El servidor escribe un `.bat` (sin claves, con el nombre del repositorio validado) que clona en la carpeta donde se guarde, avisa si falta git, no pisa una carpeta que ya existe y espera una tecla al final. Sirve para repositorios demasiado grandes para copiarlos por la web (más de 20 000 archivos o 500 MB). Ruta nueva `/api/github/script` (solo administrador), textos es/en y pruebas en `test_clonar_repos.py` y `test_web_servidor.py`. Probado el `.bat` en Windows real (clonado y repetición); la rama «sin git» no se probó.
 - `desplegar_servidor.py`: la copia de seguridad previa tiene su propio tiempo máximo (15 min); con 30 s fallaba al crecer los datos del servidor.
+
+## 1.100.4 (2026-11-30)
+- El botón «Descargar script para clonar en este PC» también sale en la pestaña «Mi PC» de cada proyecto del servidor (busca solo el dueño del repositorio en GitHub). Prueba nueva en `test_clonar_repos.py`.

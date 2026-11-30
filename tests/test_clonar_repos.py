@@ -91,6 +91,11 @@ class TestValidaciones(Base):
         self.assertNotIn("token", texto.lower())         # sin claves
         self.assertEqual(texto.count("git clone"), 1)
 
+    def test_boton_del_script_tambien_en_la_pestana_mi_pc(self):
+        import web
+        self.assertIn("if(SERV)c.appendChild(botonScript(n))", web.PAGINA)
+        self.assertIn("api('/api/github/repos')", web.PAGINA)  # desde un proyecto se busca el dueno del repositorio
+
     def test_script_de_clonado_rechaza_nombres_peligrosos(self):
         for malo in ("", "solo", "a/b/c", "a/b & calc", "a/b\"&calc&\"", "a/..", "../x", "a/b%PATH%", "a/b\nc", "x y/z", "a/con",
                      "a/" + "b" * 300, None, 5, ["a/b"]):

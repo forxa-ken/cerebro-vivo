@@ -749,8 +749,10 @@ async function ghSimularBorrado(sel,fc,sal){limpia(sal);const n=sel();if(!n.leng
   ghSeguir(sal,j.id)}))}
 // v1.100.3: el servidor escribe un .bat que clona el repositorio (sin claves) y el navegador lo descarga; sirve cuando es demasiado grande para copiarlo por la web
 function botonScript(nombre){const d=el('div'),m=el('div');d.style.margin='6px 0';
- const b=el('button',T.web_pc_script+(nombre?' ('+nombre+')':''),async()=>{m.textContent='';try{const r=await api('/api/github/script?r='+encodeURIComponent(nombre));
-  const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='clonar-'+nombre.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+ const b=el('button',T.web_pc_script+(nombre?' ('+nombre+')':''),async()=>{m.textContent='';try{let nom=nombre;
+  if(nom.indexOf('/')<0){const l=await (await api('/api/github/repos')).json(),f=l.repos.find(x=>x.nombre.split('/').pop()===nom);if(!f)throw new Error(T.web_pc_script_err);nom=f.nombre}  // desde un proyecto solo se sabe la carpeta: se busca su dueño en GitHub
+  const r=await api('/api/github/script?r='+encodeURIComponent(nom));
+  const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='clonar-'+nom.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
   m.textContent=T.web_pc_script_aviso}catch(x){m.textContent=x.message||T.web_pc_script_err}});
  d.appendChild(b);d.appendChild(m);return d}
 function barra(pct){const b=el('div'),i=el('i');b.className='pb';i.style.width=pct+'%%';b.appendChild(i);return b}
@@ -827,7 +829,9 @@ async function traerDePC(nombre,sal,guarda){if(!PCOK){sal.textContent=T.web_pc_s
   for(const f of subir){const buf=await f.file.arrayBuffer();if(tam+buf.byteLength>8*MB&&lote.length)await enviar(false);lote.push({r:f.r,b:b64(buf)});tam+=buf.byteLength}
   await enviar(true);sal.textContent=T.web_pc_traido.replace('AA',subir.length).replace('BB',borrar.length).replace('PP',nombre);return true
  }catch(x){sal.textContent=x.message}}
-function pestanaPC(p,c,s){const n=p.ruta.split('/').pop();s.textContent=PCOK?T.web_pc_ayuda:T.web_pc_sin_navegador;if(!PCOK)return;
+function pestanaPC(p,c,s){const n=p.ruta.split('/').pop();s.textContent=PCOK?T.web_pc_ayuda:T.web_pc_sin_navegador;
+ if(SERV)c.appendChild(botonScript(n));  // v1.100.3: si es demasiado grande para copiarlo por la web, un .bat que clona en el PC
+ if(!PCOK)return;
  c.appendChild(el('button',T.web_pc_guardar,()=>guardarBoton(n,s)));
  c.appendChild(el('button',T.web_pc_traer,()=>traerDePC(n,s,p.copia&&p.copia.guarda_algo)))}
 async function dispositivo(){let d;try{d=await (await api('/api/dispositivo')).json()}catch(e){return}
