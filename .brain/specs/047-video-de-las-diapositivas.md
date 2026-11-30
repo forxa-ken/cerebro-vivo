@@ -1,6 +1,6 @@
 # Spec 047: vídeo de las diapositivas (`/video`), reutilizando la técnica del Estudio de video de LoboHook
 
-- **Estado:** borrador, **esperando la aprobación de Darwin** (no se programa nada hasta entonces).
+- **Estado:** **descartada por Darwin el 2026-11-30** (se quitó el pendiente 52). No se programa.
 - **Fecha:** 2026-11-12
 - **Origen:** Darwin pidió reutilizar el constructor de vídeos de LoboHook para hacer vídeos del arnés. Se revisó en solo lectura: `static/js/studio.js` (3.688 líneas) graba un lienzo de 1920×1080 a 60 imágenes por segundo con `canvas.captureStream` + `MediaRecorder` a `.webm` (VP9 y Opus, 16 Mbps), con sonido de Web Audio y 21 MP3 de locución hechos con Kokoro-82M (Apache 2.0).
 
