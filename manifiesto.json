@@ -60,7 +60,7 @@
   ".brain/guardianes/buscar.py": "51b5d23a1598161133020a85a2e6383b07f556f2b3e8ddfc01f29400f93fcf82",
   ".brain/guardianes/cerrar.py": "5e2b32ebea7a7a4867bcc5d0bf77bb8a77e0c199ea35bdc99abd794fe83a0c7d",
   ".brain/guardianes/cierre.py": "ccd8babd1af6f4ee7d66392feccd9dc856774de0b56270f23fc11e5d22bad339",
-  ".brain/guardianes/clonar_repos.py": "ac636019bb55ad82211f416cfec7be0bba376ade1053d635e838445881fbb8e8",
+  ".brain/guardianes/clonar_repos.py": "4442db2da00914051110a310468e5aba305070caf6ad8713093590e2c821cd35",
   ".brain/guardianes/colabora.py": "7cdd425cfe250de135ae44ecb6899a4b451526be61a0496c597f320d93811bd5",
   ".brain/guardianes/descubrir.py": "4334fa11c7533682bbbb9bdb8a8809689c8fdd4daaee6206d39b25ea4b3fe568",
   ".brain/guardianes/descubrir_casa.py": "58dcb83e45bae781e79eea4d8bff4d61193deb584b512a915af5dfb62ede07b1",
@@ -87,10 +87,10 @@
   ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
   ".brain/guardianes/sincronizar.py": "07a64be9b497a6ab76904c1aa91e7668e2e1258d7597fa20d9e7a5d4b6c5aa97",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
-  ".brain/guardianes/textos.py": "0f837878438d8937505a7d418ddfad3943b74019e6cec749d27ed0aac08341c1",
-  ".brain/guardianes/web.py": "d4bd28ad6fd44d2364431acfd7c40503de2915957cf9d7c75ed3f7bfdcbd40d5",
+  ".brain/guardianes/textos.py": "dad951cb736540410774027e2b3dfb509cc7c23b19d3a8a2f3923e9336163d9d",
+  ".brain/guardianes/web.py": "9734abd4c1e41a7260648fe48c3d797d536084d946aea8f8473c73202e928431",
   ".brain/guardianes/web_descubrir.py": "aba462d8248472564b0b18adca41a5234e00f16ebba37a63f9afcfca455138d1",
-  ".brain/guardianes/web_proyectos.py": "c0a640b207ed4b8c7ef0c261ef595c67751de24cc5583caa3309c28656d9f79d",
+  ".brain/guardianes/web_proyectos.py": "974780e17c0378cc08bd3ac1ae0c419aa0622932b2e28acde39ee20975b68a6f",
   ".brain/guardianes/web_servidor.py": "668c1671adcd6a6e7b599d6595e857b63967e63a3003240c2fb546eda7016a5a",
   ".brain/pruebas/_plantilla.en.md": "06242a2a2b21091835e2922a523aa29b97bbd6afa4fe5603a6b35d2a3bf2ae92",
   ".brain/pruebas/_plantilla.md": "14e3cf8def6296e9ebd45f79aba9385c555ba1550ee4b3eedd989d86c9ea8073",
@@ -188,7 +188,7 @@
   "tests/test_borrar_todo.py": "973c37729b9d9a7cacb11705338e0f31c384537e0d2edc676cf472c01cafc5c0",
   "tests/test_buscar.py": "112d758273f47c9a962d3fba3e1597da527de74b88cc52e7e0cb719ec1094c58",
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
-  "tests/test_clonar_repos.py": "79b8186718de2a69bda38917c74c25c8f2925a099c856112f7ccc2503425ad42",
+  "tests/test_clonar_repos.py": "1e7af2e17df149861d4eafe90cf0640b602a3b997746d8068ef3a66d1df923e7",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
   "tests/test_descubrir.py": "2a9a39cfeff92234de1aadc5eb0aab81009dd5b7540b45b73fb3fbed90877f1d",
   "tests/test_desplegar_servidor.py": "16db998ac1dcb59f4dc53b5a4ed075bf2e5d6d5cbbdb8f16c9e97e6e136e6bc4",
@@ -277,5 +277,5 @@
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.100.5"
+ "version": "1.100.6"
 }

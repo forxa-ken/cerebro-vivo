@@ -417,6 +417,19 @@ def _ruta_en_copia(base, rel):
         return None
 
 
+def addon_wow_de_copia(nombre):
+    """Si la copia `nombre` es un addon de World of Warcraft (un `.toc` en su raíz), el nombre de carpeta que WoW exige (el del `.toc`,
+    sin el sufijo de versión del juego); si no, None. Solo mira nombres de la raíz, no lee archivos."""
+    base = carpeta_copia(nombre)
+    if not base:
+        return None
+    import clonar_repos as cl
+    try:
+        return cl.nombre_de_addon([f for f in os.listdir(base) if os.path.isfile(os.path.join(base, f))])
+    except OSError:
+        return None
+
+
 def leer_de_copia(nombre, rel):
     """Bytes de un archivo de la copia (para guardarlo en el PC), o None."""
     base = carpeta_copia(nombre)

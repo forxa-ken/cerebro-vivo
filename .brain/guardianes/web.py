@@ -1057,7 +1057,9 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 import clonar_repos as _cl
                 import github_login as _gh
                 try:
-                    nombre, texto = _cl.script_clonado(arg("r"))
+                    rep = arg("r").rpartition("/")[2]
+                    # un addon de WoW (un .toc en la raíz de su copia del servidor) lleva además el enlace con la carpeta AddOns del juego
+                    nombre, texto = _cl.script_clonado(arg("r"), _capa.addon_wow_de_copia(rep) if _cl.nombre_valido(rep) else None)
                 except _gh.ErrorGitHub as e:
                     return self._responder(e.codigo, json.dumps({"error": e.texto()}, ensure_ascii=False), "application/json; charset=utf-8")
                 return self._responder(200, texto, "application/octet-stream", descarga=True,

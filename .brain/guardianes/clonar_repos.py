@@ -104,26 +104,65 @@ def nombre_valido(texto):
     return texto.split(".")[0].lower() not in RESERVADOS
 
 
-def script_clonado(nombre):
+_SUFIJO_TOC = re.compile(r"^(.+?)[_-](Mainline|Vanilla|Classic|Cata|Wrath|TBC|BCC|Mists|Standard|WOTLKC|TBCC)$", re.I)
+
+
+def nombre_de_addon(archivos):
+    """Nombre de carpeta de un addon de WoW a partir de los archivos de la raíz del repositorio: el de su `.toc` (WoW exige que la carpeta
+    se llame igual), sin el sufijo de versión del juego (`_Mainline`…). None si no hay `.toc` o el nombre no es seguro de escribir en un .bat."""
+    nombres = []
+    for f in archivos if isinstance(archivos, (list, tuple)) else []:
+        if isinstance(f, str) and f.lower().endswith(".toc"):
+            base = f[:-4]
+            m = _SUFIJO_TOC.match(base)
+            nombres.append(m.group(1) if m else base)
+    nombres = [n for n in nombres if nombre_valido(n) and len(n) <= 100]
+    return min(nombres, key=len) if nombres else None
+
+
+def script_clonado(nombre, addon=None):
     """(nombre del archivo, texto) de un .bat de Windows que clona `propietario/repositorio` en la carpeta donde se guarde.
-    Sin claves ni rutas: el nombre se valida aquí, antes de escribirlo en el archivo (solo letras, cifras, punto, guion y guion bajo).
-    ErrorGitHub si no es un nombre con esa forma."""
+    Con `addon` (nombre de carpeta de un addon de WoW, ver `nombre_de_addon`) añade al final, tras clonar, la pregunta de enlazar la carpeta
+    con `Interface\\AddOns` de WoW (enlace de carpeta `mklink /J`: lo que cambies en una aparece en la otra).
+    Sin claves ni rutas: los nombres se validan aquí, antes de escribirlos en el archivo (solo letras, cifras, punto, guion y guion bajo).
+    ErrorGitHub si no son nombres con esa forma."""
     prop, barra, rep = nombre.partition("/") if isinstance(nombre, str) else ("", "", "")
     if not barra or not (nombre_valido(prop) and nombre_valido(rep)) or len(nombre) > 200:
         raise ErrorGitHub("web_gh_err_clon_nombre", 400)
+    if addon is not None and not (isinstance(addon, str) and nombre_valido(addon) and len(addon) <= 100):
+        raise ErrorGitHub("web_gh_err_clon_nombre", 400)
     url = "https://github.com/%s/%s.git" % (prop, rep)
+    siguiente = "goto wow" if addon else "goto fin"
     lineas = [
-        "@echo off", "chcp 65001 >nul", 'cd /d "%~dp0"', "echo.",
+        "@echo off", 'cd /d "%~dp0"', "echo.",
         "echo " + tp("bat_clonando") % nombre,
         "where git >nul 2>nul", "if errorlevel 1 goto singit",
         'if exist "%s\\" goto existe' % rep,
         'git clone "%s"' % url, "if errorlevel 1 goto fallo",
-        "echo.", "echo " + tp("bat_ok") % rep, "goto fin",
+        "echo.", "echo " + tp("bat_ok") % rep, siguiente,
         ":singit", "echo " + tp("bat_sin_git"), "goto fin",
-        ":existe", "echo " + tp("bat_existe") % rep, "goto fin",
-        ":fallo", "echo " + tp("bat_fallo"),
-        ":fin", "echo.", "echo " + tp("bat_pausa"), "pause >nul", "",
+        ":existe", "echo " + tp("bat_existe") % rep, siguiente,
+        ":fallo", "echo " + tp("bat_fallo"), "goto fin",
     ]
+    if addon:
+        lineas += [
+            ":wow", "echo.", "echo " + tp("bat_wow_es") % addon,
+            'set "ADD=%ProgramFiles(x86)%\\World of Warcraft\\_retail_\\Interface\\AddOns"',
+            "echo " + tp("bat_wow_propuesta"), "echo %ADD%",
+            'set "RESP=#"', 'set /p "RESP=%s"' % tp("bat_wow_resp"),
+            "set RESP=%RESP:\"=%",  # quita las comillas si la ruta se pega entre comillas
+            'if /i "%RESP%"=="N" goto fin',
+            'if not "%RESP%"=="#" set "ADD=%RESP%"',  # «#» = solo Enter: se queda la carpeta propuesta
+            'if not exist "%ADD%\\" goto wowno',
+            'if exist "%ADD%\\' + addon + '" goto wowya',
+            'mklink /J "%ADD%\\' + addon + '" "%~dp0' + rep + '"',
+            "if errorlevel 1 goto wowfallo",
+            "echo " + tp("bat_wow_ok") % addon, "goto fin",
+            ":wowno", "echo " + tp("bat_wow_no"), "goto fin",
+            ":wowya", "echo " + tp("bat_wow_ya") % addon, "goto fin",
+            ":wowfallo", "echo " + tp("bat_wow_fallo"),
+        ]
+    lineas += [":fin", "echo.", "echo " + tp("bat_pausa"), "pause >nul", ""]
     return "clonar-%s.bat" % rep, "\r\n".join(lineas)
 
 

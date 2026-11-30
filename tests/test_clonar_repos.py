@@ -97,6 +97,36 @@ class TestValidaciones(Base):
         self.assertIn("api('/api/github/repos')", web.PAGINA)  # desde un proyecto se busca el dueno del repositorio
         self.assertIn("showSaveFilePicker", web.PAGINA)  # se elige dónde guardar el .bat (con descarga normal como plan B)
 
+    def test_nombre_de_addon_de_wow(self):
+        self.assertEqual(cl.nombre_de_addon(["README.md", "YuGiWow.toc", "main.lua"]), "YuGiWow")
+        self.assertEqual(cl.nombre_de_addon(["Mi_Mainline.toc", "Mi_Classic.toc", "Mi-Cata.toc"]), "Mi")  # sufijos de version del juego
+        for sin in ([], ["README.md"], ["a b.toc"], ["x&y.toc"], ["con.toc"], [".toc"], None, "x.toc"):
+            self.assertIsNone(cl.nombre_de_addon(sin), repr(sin))
+
+    def test_script_con_enlace_a_addons_solo_si_es_un_addon(self):
+        _, normal = cl.script_clonado("forxa-ken/otro")
+        self.assertNotIn("mklink", normal)
+        self.assertNotIn("AddOns", normal)
+        nombre, wow = cl.script_clonado("forxa-ken/yu-gi-wow", "YuGiWow")
+        self.assertIn('mklink /J "%ADD%\YuGiWow" "%~dp0yu-gi-wow"', wow)
+        self.assertIn("World of Warcraft", wow)
+        self.assertIn("goto wow", wow)
+        self.assertEqual(wow.count("git clone"), 1)
+        for malo in ("a b", "x&calc", "..", "a/b", "", 5):
+            with self.assertRaises(gh.ErrorGitHub, msg=repr(malo)):
+                cl.script_clonado("forxa-ken/yu-gi-wow", malo)
+
+    def test_deteccion_de_addon_en_la_copia_del_servidor(self):
+        os.makedirs(os.path.join(self.tmp, "mi-addon"))
+        open(os.path.join(self.tmp, "mi-addon", "MiAddon.toc"), "w").close()
+        os.makedirs(os.path.join(self.tmp, "otro"))
+        open(os.path.join(self.tmp, "otro", "README.md"), "w").close()
+        with capa.espacio(self.tmp, self.tmp):
+            self.assertEqual(capa.addon_wow_de_copia("mi-addon"), "MiAddon")
+            self.assertIsNone(capa.addon_wow_de_copia("otro"))
+            self.assertIsNone(capa.addon_wow_de_copia("no-existe"))
+            self.assertIsNone(capa.addon_wow_de_copia("../x"))
+
     def test_script_de_clonado_rechaza_nombres_peligrosos(self):
         for malo in ("", "solo", "a/b/c", "a/b & calc", "a/b\"&calc&\"", "a/..", "../x", "a/b%PATH%", "a/b\nc", "x y/z", "a/con",
                      "a/" + "b" * 300, None, 5, ["a/b"]):

@@ -701,3 +701,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.100.5 (2026-11-30)
 - El script `.bat` se guarda donde elijas: Chrome y Edge abren «Guardar como» (`showSaveFilePicker`); si el navegador lo rechaza o no lo tiene, descarga normal. Sin probar en un Chrome real: algunos navegadores bloquean guardar `.bat` con ese diálogo y entonces cae a la descarga normal.
+
+## 1.100.6 (2026-11-30)
+- Script `.bat` de clonado: si el proyecto es un **addon de WoW** (su copia en el servidor trae un `.toc` en la raíz), tras clonar pregunta si enlazar la carpeta con `Interface\AddOns` del juego (`mklink /J`, sin administrador: lo que cambies en una aparece en la otra). Propone `_retail_`; Enter la acepta, otra ruta la usa, `N` no enlaza. El nombre de la carpeta es el del `.toc` (WoW lo exige). Los demás proyectos no llevan nada de esto. Probado en Windows real con una carpeta AddOns falsa. Se quita `chcp 65001` del `.bat` (impedía leer la respuesta; los textos no llevan tildes).

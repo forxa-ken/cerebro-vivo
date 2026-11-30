@@ -8,7 +8,7 @@
 | [arnes-guardianes-nuevos](arnes-guardianes-nuevos.md) | 10 |
 | [arnes-heredocs](arnes-heredocs.md) | 4 |
 | [arnes-pagina-publica](arnes-pagina-publica.md) | 7 |
-| [arnes-pruebas-y-manifiesto](arnes-pruebas-y-manifiesto.md) | 15 |
+| [arnes-pruebas-y-manifiesto](arnes-pruebas-y-manifiesto.md) | 16 |
 | [arnes-skills-y-archivos-nuevos](arnes-skills-y-archivos-nuevos.md) | 7 |
 | [arnes-skills](arnes-skills.md) | 1 |
 | [arnes-traspaso-y-arranque](arnes-traspaso-y-arranque.md) | 8 |
