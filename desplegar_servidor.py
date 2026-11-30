@@ -44,6 +44,7 @@ ENTORNO = "/etc/cerebro/cerebro.env"
 UNIDAD = "/etc/systemd/system/cerebro.service"
 CADDYFILE = "/etc/caddy/Caddyfile"
 TIMEOUT = 30
+TIMEOUT_COPIA = 900  # la copia de seguridad de los datos antes de desplegar puede tardar minutos
 # spec 102, fase 1: la página pública (la de gh-pages) servida como sitio estático por Caddy
 PAGINA_DOMINIO = "cerebrovivo.eu"
 PAGINA_ALIAS = ("www.cerebrovivo.eu", "info.cerebrovivo.eu")
@@ -406,7 +407,7 @@ def main(argv=None):
     ordenes.append("sudo tar -czf %s/antes-%s.tar.gz -C %s . && sudo chown cerebro:cerebro %s/antes-%s.tar.gz" % (COPIAS, sello, DATOS, COPIAS, sello))
     for o in ordenes:
         print("  " + o)
-        if not sim and ssh(o, timeout=TIMEOUT).returncode != 0:
+        if not sim and ssh(o, timeout=TIMEOUT_COPIA if "tar -czf" in o else TIMEOUT).returncode != 0:  # la copia crece con los datos (v1.100.3)
             print("  ERROR: se para aquí; no se ha cambiado nada más.")
             return 1
 
