@@ -407,3 +407,4 @@
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.4: el botón del script .bat también en la pestaña Mi PC de cada proyecto del servidor; 1066 pruebas OK; sin desplegar | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.4 (commit b7d56cb) desplegada en app.cerebrovivo.eu: 200, LoboHook 200 | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.5: el script .bat se guarda donde elijas (showSaveFilePicker, con descarga normal de plan B); 1066 OK; sin probar en Chrome real ni desplegada | Cambio pequeño
+2026-11-30 | otro | Claude (cerebro-vivo #70) | v1.100.5 (commit f3a0893) desplegada en app.cerebrovivo.eu: 200, LoboHook 200 | Cambio pequeño
