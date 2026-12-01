@@ -413,3 +413,6 @@
 2026-11-30 | otro | Claude (cerebro-vivo #71) | v1.101.0: /sincronizar up (spec 094), pareja de down; sin commitear ni subir; pruebas 1076 OK | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #71) | Quitado el pendiente 52 (vídeo de diapositivas) por orden de Darwin; spec 047 marcada descartada | Cambio pequeño
 2026-11-30 | otro | Claude (cerebro-vivo #71) | Pendientes de la fábrica unificados: 54 = pruebas reales (absorbe 57 y 59), 62 = cabeza (60 y 56 cuelgan de él); textos originales en notas-chats/2026-11-30 | Cambio pequeño
+2026-12-01 | otro | Claude (cerebro-vivo #71) | Ficha consultable del servidor Hetzner en 'servidor Hetzner/' (LEEME.md + ficha.json), medida en solo lectura el 2026-12-01; aviso: copias de 16 GB | Cambio pequeño
+2026-12-01 | otro | Claude (cerebro-vivo #71) | v1.101.1: desplegar_servidor.py guarda solo 2 copias y sin proyectos (orden de Darwin); servidor podado: 18 copias borradas, disco libre 13→23 GB; ficha actualizada | Cambio pequeño
+2026-12-01 | otro | Claude (cerebro-vivo #71) | Dejada solo la poda a 2 copias (v1.101.1); exclusión de proyectos en la copia apuntada como pendiente 72 para mañana | Cambio pequeño

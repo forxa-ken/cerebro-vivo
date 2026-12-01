@@ -114,6 +114,31 @@ class TestDesplegar(unittest.TestCase):
         self.assertIn("sudo test -f %s && echo con_entorno", codigo)
         self.assertNotIn("; test -f %s && echo con_entorno", codigo)
 
+    def test_podar_copias_deja_solo_las_ultimas_dos(self):
+        import shutil
+        import subprocess
+        import tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        nombres = ["antes-20261128-100000", "antes-20261129-100000", "antes-20261130-100000", "antes-20261130-120000"]
+        for n in nombres:
+            with open(os.path.join(d, n + ".tar.gz"), "w") as f:
+                f.write("x")
+        with open(os.path.join(d, "otro.txt"), "w") as f:
+            f.write("no se toca")
+        orden = dep.comando_podar_copias(d.replace("\\", "/"), 2).replace("sudo ", "", 1)
+        r = subprocess.run(["sh", "-c", orden.split("sh -c ", 1)[1].strip('"')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(os.listdir(d)),
+                         ["antes-20261130-100000.tar.gz", "antes-20261130-120000.tar.gz", "otro.txt"])
+
+    def test_la_copia_se_poda_a_dos(self):
+        # Orden de Darwin 2026-12-01: solo las 2 últimas copias (5 copias de 3,3 GB llenaron 16 GB).
+        with open(os.path.join(RAIZ, "desplegar_servidor.py"), encoding="utf-8") as f:
+            codigo = f.read()
+        self.assertIn("ordenes.append(comando_podar_copias())", codigo)
+        self.assertEqual(dep.COPIAS_MAX, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

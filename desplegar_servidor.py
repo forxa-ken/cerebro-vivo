@@ -53,6 +53,14 @@ PAGINA_ORIGEN = os.path.join(os.path.dirname(RAIZ), "_cv_pagina")  # copia local
 PAGINA_TIPOS = (".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".ico", ".md", ".txt")
 
 
+COPIAS_MAX = 2  # copias de seguridad que se conservan en el servidor (orden de Darwin, 2026-12-01)
+
+
+def comando_podar_copias(carpeta=COPIAS, maximo=COPIAS_MAX):
+    """Borra las copias `antes-*.tar.gz` más antiguas y deja solo las `maximo` últimas (los nombres llevan la fecha)."""
+    return ("sudo sh -c \"ls -1 %s/antes-*.tar.gz | sort | head -n -%d | xargs -r rm -f\"" % (carpeta, maximo))
+
+
 def archivos_a_subir(raiz=RAIZ):
     """Solo lo público del arnés: lo que lista el manifiesto, más el manifiesto y VERSION. Nada de la memoria privada."""
     with open(os.path.join(raiz, "manifiesto.json"), encoding="utf-8") as f:
@@ -404,7 +412,11 @@ def main(argv=None):
         ordenes.append("sudo useradd --system --home-dir %s --shell /usr/sbin/nologin cerebro" % DATOS)
     ordenes += ["sudo install -d -o cerebro -g cerebro -m 750 %s %s" % (DATOS, COPIAS), "sudo install -d -o root -g cerebro -m 750 /etc/cerebro"]
     sello = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    ordenes.append("sudo tar -czf %s/antes-%s.tar.gz -C %s . && sudo chown cerebro:cerebro %s/antes-%s.tar.gz" % (COPIAS, sello, DATOS, COPIAS, sello))
+    # v1.101.1 (orden de Darwin 2026-12-01): solo se guardan las últimas COPIAS_MAX copias (antes 5 copias de 3,3 GB
+    # llenaron 16 GB). Excluir de la copia los proyectos clonados (ya están en GitHub) queda pendiente (punto 72).
+    ordenes.append("sudo tar -czf %s/antes-%s.tar.gz -C %s . && sudo chown cerebro:cerebro %s/antes-%s.tar.gz"
+                   % (COPIAS, sello, DATOS, COPIAS, sello))
+    ordenes.append(comando_podar_copias())
     for o in ordenes:
         print("  " + o)
         if not sim and ssh(o, timeout=TIMEOUT_COPIA if "tar -czf" in o else TIMEOUT).returncode != 0:  # la copia crece con los datos (v1.100.3)

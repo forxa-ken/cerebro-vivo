@@ -1,0 +1,58 @@
+{
+  "medida_el": "2026-12-01",
+  "nota": "Datos medidos en solo lectura. Sin secretos. Volver a medir antes de un despliegue real (ver LEEME.md, punto 8).",
+  "maquina": {
+    "proveedor": "Hetzner VPS",
+    "ip": "2.31.172.219",
+    "sistema": "Ubuntu 26.04.1 LTS",
+    "nucleos": 2,
+    "ram_total_mb": 3814,
+    "ram_disponible_mb": 3135,
+    "swap": false,
+    "disco_total_gb": 38,
+    "disco_libre_gb": 23,
+    "python": "3.14.4",
+    "git": "2.53.0",
+    "no_instalado": ["docker", "node"]
+  },
+  "servicios": [
+    {"nombre": "caddy", "usuario": "caddy", "puertos": [80, 443], "memoria_mb": 30},
+    {"nombre": "lobohook", "usuario": "lobo", "puerto_local": 5000, "carpeta": "/opt/lobohook", "memoria_mb": 132, "limites": null},
+    {"nombre": "cerebro", "usuario": "cerebro", "puerto_local": 5001, "carpeta": "/opt/cerebro", "datos": "/var/lib/cerebro", "memoria_mb": 27, "limites": {"memoria_max_mb": 512, "cpu_cuota": "50%"}},
+    {"nombre": "fail2ban"}
+  ],
+  "puertos_ocupados": [22, 80, 443, 2019, 5000, 5001],
+  "siguiente_puerto_local_libre": 5002,
+  "puertos_abiertos_al_exterior": [22, 80, 443],
+  "dominios": [
+    "lobohook.eu", "www.lobohook.eu", "2-31-172-219.sslip.io",
+    "app.cerebrovivo.eu", "cerebro.lobohook.eu (redirige)",
+    "cerebrovivo.eu", "www.cerebrovivo.eu (redirige)", "info.cerebrovivo.eu (redirige)"
+  ],
+  "cabe_si": {
+    "lenguaje": "Python 3 o algo sin instalar nada grande",
+    "ram_max_mb_referencia": 500,
+    "cpu_referencia": "50% de un nucleo",
+    "puerto": "uno local (>=5002) detras de Caddy",
+    "disco": "poco; ojo con las copias"
+  },
+  "requiere_hablar_con_darwin": [
+    "Docker o Node.js", "base de datos pesada", "mas de ~1 GB de RAM",
+    "abrir otros puertos", "instalar paquetes del sistema", "tocar LoboHook"
+  ],
+  "avisos": [
+    "copias de seguridad: el servidor guarda solo las 2 ultimas y sin los proyectos clonados (arreglado 2026-12-01); una app nueva debe seguir la misma regla",
+    "sin swap: usar MemoryMax por servicio",
+    "LoboHook comparte maquina: no debe poder tumbarse"
+  ],
+  "patron_de_alta": [
+    "registro DNS tipo A (lo crea Darwin)",
+    "usuario del sistema propio + /opt/<app> + /var/lib/<app>",
+    "servicio systemd con MemoryMax y CPUQuota en 127.0.0.1:<puerto>",
+    "bloque nuevo en el Caddyfile con copia previa y caddy validate antes de recargar",
+    "secretos en /etc/<app>/<app>.env, nunca en Git",
+    "comprobar HTTPS y que LoboHook y el Cerebro siguen respondiendo",
+    "copia de seguridad con tope antes de cada actualizacion"
+  ],
+  "script_de_referencia": "desplegar_servidor.py (usar --simular primero)"
+}

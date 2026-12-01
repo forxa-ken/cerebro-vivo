@@ -597,7 +597,9 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.81.1 (2026-11-28)
 - **Arreglo: la web se colgaba al abrir ciertos documentos** (Lecciones: `arnes-fabrica` y la mayoría de las demás). Causa: el dibujador de documentos de la página partía el texto por `
-` y, si el `.md` traía saltos de línea de Windows (CRLF), el `` final impedía reconocer los títulos; el bucle no consumía la línea y giraba para siempre. Ahora parte por `?
+` y, si el `.md` traía saltos de línea de Windows (CRLF), el `
+` final impedía reconocer los títulos; el bucle no consumía la línea y giraba para siempre. Ahora parte por `
+?
 ` y, además, cada vuelta consume siempre al menos una línea (red de seguridad), así que ya no puede quedarse en bucle con ninguna línea rara. Comprobado: los 243 `.md` del repositorio se dibujan. Con dos pruebas nuevas en `test_web.py` (se saltan si no hay `node`).
 
 ## 1.82.0 (2026-11-28)
@@ -707,3 +709,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.101.0 (2026-11-30)
 - `/sincronizar up` (spec 094): pareja de `down`. Antes de irte a otro ordenador, sube lo hecho aquí; si hay archivos sin commitear, los lista y solo los commitea con `--mensaje`; nunca `--force`, y si GitHub tiene novedades, no sube y manda a bajar primero. `/sincronizar` sin palabra sigue siendo `down`.
+
+## 1.101.1 (2026-12-01)
+- `desplegar_servidor.py`: el servidor **solo guarda las 2 últimas copias de seguridad** previas al despliegue (`COPIAS_MAX`). Antes cada despliegue copiaba 3,3 GB y 5 copias llenaron 16 GB del disco. Excluir de la copia los proyectos clonados queda pendiente (punto 72). Orden de Darwin.
