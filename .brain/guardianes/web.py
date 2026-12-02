@@ -759,11 +759,11 @@ function botonScript(nombre){const d=el('div'),m=el('div');d.style.margin='6px 0
   const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='clonar-'+nom.split('/').pop()+'.bat';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
   m.textContent=T.web_pc_script_aviso}catch(x){m.textContent=x.message||T.web_pc_script_err}});
  d.appendChild(b);d.appendChild(m);return d}
-function barra(pct){const b=el('div'),i=el('i');b.className='pb';i.style.width=pct+'%%';b.appendChild(i);return b}
+function barraProgreso(pct){const b=el('div'),i=el('i');b.className='pb';i.style.width=pct+'%%';b.appendChild(i);return b}
 async function ghSeguir(sal,id){limpia(sal);const p=el('div'),b=el('button',T.web_gh_clon_parar,async()=>{try{await post('github_parar_clonado',{id:id})}catch(x){}});sal.appendChild(b);sal.appendChild(p);
  for(;;){let e;try{e=await (await api('/api/github/clonado?id='+encodeURIComponent(id))).json()}catch(x){p.textContent=x.message;return}
   limpia(p);e.repos.forEach(r=>{const t=r.nota&&r.nota.indexOf('web_')===0?T[r.nota]:r.nota;
-   p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')+(r.avance!==undefined?' · '+r.avance+' %%':'')));if(r.avance!==undefined)p.appendChild(barra(r.avance))});
+   p.appendChild(el('div',r.nombre+' · '+T['web_gh_clon_e_'+r.estado]+(r.arnes===true?' · '+T.web_gh_clon_arnes_si:(r.arnes===false?' · '+T.web_gh_clon_arnes_no:''))+(r.env?' · '+T.web_gh_clon_env:'')+(t?' · '+t:'')+(r.avance!==undefined?' · '+r.avance+' %%':'')));if(r.avance!==undefined)p.appendChild(barraProgreso(r.avance))});
   if(e.estado!=='corriendo'){p.appendChild(el('p',(e.estado==='parado'?T.web_gh_clon_parado+' ':'')+(e.tipo==='borrar'?T.web_gh_borrar_fin.replace('AA',e.borrados):T.web_gh_clon_fin.replace('AA',e.clonados)).replace('BB',e.saltados).replace('CC',e.fallidos)));if(e.clonados&&e.tipo!=='borrar')p.appendChild(el('p',T.web_gh_clon_no_viaja));b.disabled=true;return e}
   await new Promise(r=>setTimeout(r,2000));if(!document.body.contains(p))return}}
 async function ghEntrar(c,s){let d;try{d=await post('github_iniciar',{})}catch(x){s.textContent=x.message;return}
@@ -801,7 +801,7 @@ async function guardarEnPC(nombre,dir,sal){sal.textContent=T.web_cargando;
  const sobran=Object.keys(enPC).filter(r=>!esGit(r)&&!serv.has(r)).length;
  if(pisa&&!confirm(T.web_pc_confirma_pisar.replace('NN',pisa)+'\\n'+dest.name))return null;
  for(const c of l.carpetas)await bajarA(dest,c.split('/'));
- const bar=barra(0);if(sal.parentNode)sal.parentNode.insertBefore(bar,sal.nextSibling);
+ const bar=barraProgreso(0);if(sal.parentNode)sal.parentNode.insertBefore(bar,sal.nextSibling);
  let i=0;for(const a of escribir){i++;sal.textContent=T.web_pc_guardando.replace('AA',i).replace('BB',escribir.length);bar.firstChild.style.width=Math.round((i-1)*100/escribir.length)+'%%';
   const partes=a.r.split('/'),fn=partes.pop(),d=await bajarA(dest,partes);
   const buf=await (await api('/api/copia/archivo?n='+encodeURIComponent(nombre)+'&r='+encodeURIComponent(a.r))).arrayBuffer();
@@ -1005,7 +1005,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         arg = lambda n: (consulta.get(n) or [""])[0]  # noqa: E731
         try:
             if p in ("/api/estado", "/api/lista", "/api/doc", "/api/buscar"):  # fase C: con `p` miran la memoria de un proyecto registrado
-                raiz = raiz_proyecto(raiz, arg("p"))
+                # spec 106: en el servidor, sin `p`, la memoria es la copia fija de cerebro-vivo (el código desplegado no trae .brain/)
+                raiz = raiz_proyecto(raiz if arg("p") else (getattr(self.server, "raiz_cerebro", None) or raiz), arg("p"))
                 if raiz is None:
                     return self._responder(404, "404")
             if p == "/api/imagen":  # ver imágenes del árbol (v1.84.0): mismas reglas que /api/archivo
@@ -1203,9 +1204,40 @@ def revisar_copias(config):
     return res
 
 
+URL_CEREBRO = "https://github.com/forxa-ken/cerebro-vivo.git"  # spec 106: la memoria que enseña el botón «Cerebro» del servidor
+RAMA_CEREBRO = "main"
+TIEMPO_GIT = 120           # regla 8: tiempo máximo de cada orden de git contra GitHub
+
+
+def carpeta_cerebro(config):
+    """Dónde guarda el servidor la copia fija de cerebro-vivo (dentro de su única carpeta con permiso de escritura)."""
+    return os.path.join(config.datos, "cerebro-vivo")
+
+
+def actualizar_cerebro(destino, url=URL_CEREBRO, correr=subprocess.run):
+    """Spec 106: deja en `destino` la copia al día de cerebro-vivo (clon superficial la primera vez; luego fetch + reset).
+    Plan B: si algo falla se queda la copia anterior y se devuelve False; nunca lanza error. Solo se lee, no se ejecuta nada de ella."""
+    def git(*args, cwd=None):
+        r = correr(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=TIEMPO_GIT)
+        if r.returncode != 0:
+            raise OSError((r.stderr or "").strip()[:200] or "git falló")
+    try:
+        if os.path.isdir(os.path.join(destino, ".git")):
+            git("fetch", "--depth", "1", "origin", RAMA_CEREBRO, cwd=destino)
+            git("reset", "--hard", "FETCH_HEAD", cwd=destino)
+        else:
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            git("clone", "--depth", "1", "--branch", RAMA_CEREBRO, url, destino)
+        return True
+    except (OSError, subprocess.SubprocessError) as e:
+        print("actualizar_cerebro: %s (se queda la copia anterior)" % e, file=sys.stderr, flush=True)
+        return False
+
+
 def _vigilar_copias(config, parar, cada=3600):
     while True:
         revisar_copias(config)
+        actualizar_cerebro(carpeta_cerebro(config))  # spec 106: al arrancar y cada hora
         if parar.wait(cada):
             return
 
@@ -1230,6 +1262,7 @@ def main(argv=None):
             print(tp(str(e)))
             return 1
         srv, _ = crear(RAIZ, puerto or 5001, cfg)  # puerto fijo (Caddy apunta a él)
+        srv.raiz_cerebro = carpeta_cerebro(cfg)  # spec 106: el botón «Cerebro» lee esta copia de GitHub, no el código desplegado
         print(tp("serv_arrancada") % (srv.server_address[1], cfg.url_base), flush=True)
         parar = threading.Event()  # al arrancar y luego cada hora: borra las copias de paso caducadas que no guardan nada
         threading.Thread(target=_vigilar_copias, args=(cfg, parar), daemon=True).start()

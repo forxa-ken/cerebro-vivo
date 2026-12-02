@@ -701,3 +701,75 @@ class TestEstadoLocal(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEdicionesEn(Base):
+    """Spec 024 fase 3 (arreglo): un proyecto en español no conserva las `.en` viejas, pero el kit de arranque sí las lleva;
+    y las pruebas que dependen de archivos de la raíz del repo del arnés no se reparten."""
+    SKILL_EN = ".claude/skills/s/SKILL.en.md"
+    KIT_MD, KIT_EN = ".brain/biblioteca/kit-arranque/plantillas/x.md", ".brain/biblioteca/kit-arranque/plantillas/x.en.md"
+
+    def setUp(self):
+        super().setUp()
+        self.poner_repo({self.SKILL_EN: "skill en v1\n", self.KIT_MD: "plantilla\n", self.KIT_EN: "template\n"}, "1.0.0")
+
+    def dejar_sobrante_antiguo(self, texto="skill en v1\n"):
+        act.sincronizar(self.repo, self.proy)
+        escribir(self.proy, self.SKILL_EN, texto)
+        reg = act.cargar_registro(self.proy)
+        reg["archivos"][self.SKILL_EN] = act.huella(act._normalizar(texto.encode("utf-8"), self.SKILL_EN))
+        act.guardar_registro(self.proy, reg)
+
+    def test_el_kit_recibe_sus_plantillas_en_aunque_el_proyecto_sea_es(self):
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertIn(self.KIT_EN, res["nuevos"])
+        self.assertEqual(leer(self.proy, self.KIT_EN), "template\n")
+        self.assertEqual(leer(self.proy, self.KIT_MD), "plantilla\n")
+        self.assertFalse(os.path.exists(os.path.join(self.proy, *self.SKILL_EN.split("/"))), "las skills .en no se copian a un proyecto es")
+
+    def test_sobrante_antiguo_sin_tocar_va_a_la_copia(self):
+        self.dejar_sobrante_antiguo()
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertIn(self.SKILL_EN, res["retirados"])
+        self.assertFalse(os.path.exists(os.path.join(self.proy, *self.SKILL_EN.split("/"))))
+        self.assertEqual(leer(self.proy, res["copia"].replace("\\", "/") + "/" + self.SKILL_EN), "skill en v1\n")
+        self.assertEqual(leer(self.proy, ".claude/skills/s/SKILL.md"), "skill v1\n")
+        self.assertEqual(leer(self.proy, self.KIT_EN), "template\n", "las plantillas .en del kit no se retiran")
+
+    def test_sobrante_modificado_a_mano_no_se_toca(self):
+        self.dejar_sobrante_antiguo()
+        escribir(self.proy, self.SKILL_EN, "mío\n")
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertIn(self.SKILL_EN, res["retirados_a_mano"])
+        self.assertEqual(leer(self.proy, self.SKILL_EN), "mío\n")
+
+    def test_la_simulacion_anuncia_lo_mismo_y_no_escribe(self):
+        self.dejar_sobrante_antiguo()
+        antes = arbol(self.proy)
+        res = act.sincronizar(self.repo, self.proy, simular=True)
+        self.assertIn(self.SKILL_EN, res["retirados"])
+        self.assertEqual(arbol(self.proy), antes)
+
+    def test_la_copia_de_codex_tambien_se_retira(self):
+        escribir(self.proy, "AGENTS.md", "# indice\n")
+        self.dejar_sobrante_antiguo()
+        otro = ".agents/skills/s/SKILL.en.md"
+        escribir(self.proy, otro, "skill en v1\n")
+        reg = act.cargar_registro(self.proy)
+        reg["archivos"][otro] = reg["archivos"][self.SKILL_EN]
+        act.guardar_registro(self.proy, reg)
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(sorted(r for r in res["retirados"] if r.endswith("SKILL.en.md")), [otro, self.SKILL_EN])
+
+    def test_un_proyecto_en_ingles_no_retira_nada(self):
+        escribir(self.proy, ".brain/guardianes/guardianes.json", json.dumps({"idioma": "en"}))
+        self.assertEqual(act.ediciones_en_sobrantes(act.cargar_manifiesto(self.repo), self.proy), [])
+
+    def test_las_pruebas_que_dependen_de_la_raiz_del_arnes_no_se_reparten(self):
+        _e = importlib.util.spec_from_file_location("generar_manifiesto", os.path.join(RAIZ, "generar_manifiesto.py"))
+        gm = importlib.util.module_from_spec(_e)
+        _e.loader.exec_module(gm)
+        repartidos = gm.listar()
+        for rel in ("tests/test_desplegar_servidor.py", "tests/test_borrar_todo.py"):
+            self.assertNotIn(rel, repartidos)
+        self.assertNotIn("tests.test_desplegar_servidor", gm.PRUEBAS)

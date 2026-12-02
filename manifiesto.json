@@ -50,7 +50,7 @@
   ".brain/biblioteca/kit-traduccion/i18n_motor.js": "6a588b421e4a05c6ec80566514bb3360b81b05e229dc93eff7a69b69e8394d38",
   ".brain/biblioteca/kit-traduccion/idiomas.js": "eb75510aff146b5c17fa4abf15bc20590525ff73b3844b37325012407af170e6",
   ".brain/biblioteca/kit-traduccion/paridad_idiomas.py": "95570f2bb8fe3163e0d1ced3f69e65bdc0340c1db9e9e2362e1bb3b0aab26557",
-  ".brain/guardianes/actualizar_arnes.py": "3f9c10ea1844da63ad4afe510fb719ad449e90f11cd7171914ea86f223575eea",
+  ".brain/guardianes/actualizar_arnes.py": "39a82209b962809265b3750811ac6d733f7b5df27c546789f79939c3958bfd9b",
   ".brain/guardianes/analisis.py": "ea047f40b9213d75e7bf68b737ae0a038d28022971fb736dfd3d94d3ec36f722",
   ".brain/guardianes/archivos_gordos.py": "75c3a5a3c1eb99aed32666500b892795517cda3ca2d2fb6e9da06181df313c22",
   ".brain/guardianes/arranque.py": "be21cf97f335789bae608f6a0355b09e03e323c315476ac6a4a99c2bdb71529b",
@@ -88,7 +88,7 @@
   ".brain/guardianes/sincronizar.py": "75b71353caff34748c83da85c074a3c6a77ad402548d4a3ab20fdb150543eada",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
   ".brain/guardianes/textos.py": "2c633d4a6bac2bdd561681f82d7bf112844290e27643bbef0a03e8e52a7e785f",
-  ".brain/guardianes/web.py": "9734abd4c1e41a7260648fe48c3d797d536084d946aea8f8473c73202e928431",
+  ".brain/guardianes/web.py": "cf83ec669035b20291b9a4581d9671185f542b273337162a994e6bb0aae1094f",
   ".brain/guardianes/web_descubrir.py": "aba462d8248472564b0b18adca41a5234e00f16ebba37a63f9afcfca455138d1",
   ".brain/guardianes/web_proyectos.py": "974780e17c0378cc08bd3ac1ae0c419aa0622932b2e28acde39ee20975b68a6f",
   ".brain/guardianes/web_servidor.py": "668c1671adcd6a6e7b599d6595e857b63967e63a3003240c2fb546eda7016a5a",
@@ -185,14 +185,12 @@
   "tests/test_arranque.py": "520210d7f0c2c050589e83c9e383d3cd075fb796ca2815994658fc27f07d8eba",
   "tests/test_auditor.py": "50fb088994b25791f0678f976a43d4b44a88d7d4416c161c6a275c94b7dfeaef",
   "tests/test_borrar_clones.py": "ccbe7425cd06a24b5b4618547a42191f1a40d55a45f363db233e5651d68992b8",
-  "tests/test_borrar_todo.py": "973c37729b9d9a7cacb11705338e0f31c384537e0d2edc676cf472c01cafc5c0",
   "tests/test_buscar.py": "112d758273f47c9a962d3fba3e1597da527de74b88cc52e7e0cb719ec1094c58",
   "tests/test_cerebro_indices.py": "02084030ae3b6316b14b6cf084aab447da5c76ad10653a232ee582dcadf70a56",
   "tests/test_chat_cerrado.py": "311d259a491f4d0013f089a692fe21ce7a9edf019a6da1c65fee93d49c88deed",
   "tests/test_clonar_repos.py": "1e7af2e17df149861d4eafe90cf0640b602a3b997746d8068ef3a66d1df923e7",
   "tests/test_colabora.py": "6cd9a0b5c067a6c4d07a8d3f4a2bcd03dedc0b1036eb977ccb070f6a425abe7f",
   "tests/test_descubrir.py": "2a9a39cfeff92234de1aadc5eb0aab81009dd5b7540b45b73fb3fbed90877f1d",
-  "tests/test_desplegar_servidor.py": "4fa50ec5c3517c72cf5e6ec810343f05af04c9037991a7f53b433d9463916c10",
   "tests/test_diagramas.py": "eb53251c9ddbaad2228a07135706d3eb3122c0c09999e99076feff6bcf1b2f13",
   "tests/test_diapositivas.py": "d7a21b88370174a2d9cb1323dd274d27520c635b201e73b736479657d8a94c8e",
   "tests/test_dispositivo.py": "851fca039fbb79364877f050b4f4d0019c3fb54677207919234d7076de45df51",
@@ -224,10 +222,10 @@
   "tests/test_sugeridor.py": "a151b9ae237e9466dd85497ecce82dffb1018f19a4f4fa6ce4ec849dbe9a9869",
   "tests/test_textos.py": "7b2d157fbe7151bc67e5f09e8accb3181009a25d4711bd895e98f762e1e51045",
   "tests/test_traspaso_in_out.py": "6a07aa53d2cb88cf3f2ceb1381ca5af2c7641d7f13a5a69c4fe600e1d7f0d335",
-  "tests/test_web.py": "083fe55fe30f11f15c45106d863dd3a14073e6b03792aa0e179e28dc64ddf288",
+  "tests/test_web.py": "0a5a6a2c0b19a2c7dc49dab37db8eda872cf302efb75cd5ca3e19d255126bff5",
   "tests/test_web_js.py": "7f1283e25cd72e96484059936fa54e2b73e9edba80dcd2006a63a433dca83f8e",
   "tests/test_web_proyectos.py": "2fea7aeee3d9f95cd6947b475aa36580f9462495edc997790d655cfea3e17877",
-  "tests/test_web_servidor.py": "0a20f50cedabec75d14ccd1c55c539af2e374fbb493669c91a204b3fd306c9c9"
+  "tests/test_web_servidor.py": "43950288acf382f9cba8b038ab9091878b3a3d1151cadf2bdcdd579c9420f092"
  },
  "pruebas": [
   "tests.test_arranque",
@@ -255,7 +253,6 @@
   "tests.test_web",
   "tests.test_web_proyectos",
   "tests.test_web_servidor",
-  "tests.test_desplegar_servidor",
   "tests.test_github_login",
   "tests.test_clonar_repos",
   "tests.test_borrar_clones",
@@ -274,9 +271,11 @@
   ".claude/skills/probar-guardian-en-windows/SKILL.en.md",
   ".claude/skills/probar-guardian-en-windows/SKILL.md",
   ".claude/skills/traspaso-entre-chats/SKILL.md",
+  "tests/test_borrar_todo.py",
   "tests/test_cambio_de_ia.py",
+  "tests/test_desplegar_servidor.py",
   "tests/test_esperando_prueba.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.102.0"
+ "version": "1.103.1"
 }

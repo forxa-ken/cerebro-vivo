@@ -402,6 +402,26 @@ def base_de_edicion(rel, archivos):
     return base if base and base in archivos else None
 
 
+def es_edicion_del_kit(rel):
+    """Las ediciones `.en` del kit de arranque se copian siempre: el kit las usa para instalar en inglés aunque el proyecto sea «es»."""
+    return rel.startswith(".brain/biblioteca/kit-arranque/")
+
+
+def ediciones_en_sobrantes(manifiesto, proyecto):
+    """Rutas `X.en.md` que un proyecto en español ya no debe tener (se copiaban antes de la spec 024 fase 3) y su copia de Codex en `.agents/skills/`.
+    Con idioma `en` no sobra ninguna; las del kit de arranque tampoco."""
+    if idioma_del_proyecto(proyecto) == "en":
+        return []
+    archivos = manifiesto["archivos"]
+    res = []
+    for rel in sorted(archivos):
+        if base_de_edicion(rel, archivos) and not es_edicion_del_kit(rel):
+            res.append(rel)
+            if rel.startswith(".claude/skills/"):
+                res.append(".agents/skills/" + rel[len(".claude/skills/"):])
+    return res
+
+
 def idioma_del_proyecto(proyecto):
     """`idioma` de `guardianes.json` del proyecto («es» por defecto; solo «en» cambia algo)."""
     try:
@@ -422,6 +442,8 @@ def destinos(manifiesto, proyecto):
         if base:
             if en:
                 pares.append((rel, base))
+            if es_edicion_del_kit(rel):
+                pares.append((rel, rel))  # el kit de arranque instala en inglés con sus plantillas `.en`, sea cual sea el idioma del proyecto
         elif not (en and any(base_de_edicion(o, archivos) == rel for o in archivos)):
             pares.append((rel, rel))
     if os.path.isfile(os.path.join(proyecto, "AGENTS.md")):
@@ -496,7 +518,7 @@ def sincronizar(repo, proyecto, dueno=None, simular=False, forzar=(), adoptar=()
         else:
             res["a_mano"].append(rel)  # modificado a mano (o sin registro previo): no se pisa
     por_retirar = []  # (rel, destino)
-    for rel in destinos_retirados(manifiesto):
+    for rel in destinos_retirados(manifiesto) + ediciones_en_sobrantes(manifiesto, proyecto):
         destino = ruta_segura(proyecto, rel)
         if destino is None:
             raise ValueError(tp("actualizar_arnes_ruta_permitida_manifiesto3") % rel)

@@ -396,6 +396,14 @@ class TestWeb(unittest.TestCase):
         # la barra de secciones de arriba ya no existe
         self.assertNotIn('id="nav"', p)
 
+    def test_sin_funciones_js_repetidas(self):
+        # v1.102.1: dos «function barra» (layout y progreso) se pisaban: la segunda anulaba a la primera y,
+        # al pulsar Proyectos o un repositorio de Nube, el subíndice con las opciones quedaba oculto
+        import re
+        nombres = re.findall(r"^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", web.PAGINA, re.M)  # solo primer nivel: las anidadas (sangradas) no chocan
+        repetidos = sorted({n for n in nombres if nombres.count(n) > 1})
+        self.assertEqual(repetidos, [], "funciones JS definidas dos veces: %s" % repetidos)
+
     def test_nube_ya_en_servidor_ofrece_guardar_en_pc(self):
         # v1.98.1: si todo lo marcado ya tiene copia en el servidor, «Simular» ofrece guardarlo en el PC en vez de quedarse en blanco
         p = web.PAGINA

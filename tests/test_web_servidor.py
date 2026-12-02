@@ -628,6 +628,75 @@ class TestHTTP(unittest.TestCase):
         self.assertIn('id="dev"', html)
         self.assertIn('href="/salir"', html)
 
+    def test_cerebro_fijo_el_administrador_lee_la_copia_y_no_el_codigo_desplegado(self):
+        """Spec 106: con `raiz_cerebro` el botón Cerebro enseña la copia fija de GitHub; sin ella, lo de siempre."""
+        copia = web.carpeta_cerebro(self.cfg)
+        os.makedirs(os.path.join(copia, ".brain"))
+        with open(os.path.join(copia, ".brain", "pendientes.md"), "w", encoding="utf-8") as f:
+            f.write("# Memoria fija de cerebro-vivo\n")
+        self.srv.raiz_cerebro = copia
+        ck, k = self.entrar()
+        cab = {"Cookie": ck, "X-Clave": k}
+        s, t, _ = self.pedir("/api/doc?r=.brain/pendientes.md", cab=cab)
+        self.assertEqual(s, 200)
+        self.assertIn("Memoria fija", t)
+        self.assertNotIn("privados del dueño", t)
+        del self.srv.raiz_cerebro
+        self.assertIn("privados del dueño", self.pedir("/api/doc?r=.brain/pendientes.md", cab=cab)[1])
+
+    def test_cerebro_fijo_sin_copia_todavia_no_rompe(self):
+        self.srv.raiz_cerebro = web.carpeta_cerebro(self.cfg)  # aún no existe (primer arranque sin red)
+        ck, k = self.entrar()
+        s, _, _ = self.pedir("/api/estado", cab={"Cookie": ck, "X-Clave": k})
+        self.assertIn(s, (200, 404))
+
+
+class TestCerebroFijoGit(unittest.TestCase):
+    """Spec 106: la copia fija se clona y se actualiza con git de verdad (contra un repositorio local) y aguanta los fallos."""
+    def setUp(self):
+        import subprocess
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.git = lambda *a, cwd=None: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), cwd=cwd,
+                                                       check=True, capture_output=True)
+        self.origen = os.path.join(self.d, "origen")
+        os.makedirs(os.path.join(self.origen, ".brain"))
+        self.git("init", "-b", web.RAMA_CEREBRO, cwd=self.origen)
+        self._versionar("uno")
+        self.destino = os.path.join(self.d, "datos", "cerebro-vivo")
+
+    def _versionar(self, texto):
+        with open(os.path.join(self.origen, ".brain", "pendientes.md"), "w", encoding="utf-8") as f:
+            f.write(texto)
+        self.git("add", "-A", cwd=self.origen)
+        self.git("commit", "-m", texto, cwd=self.origen)
+
+    def _texto(self):
+        with open(os.path.join(self.destino, ".brain", "pendientes.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_clona_la_primera_vez_y_despues_se_pone_al_dia(self):
+        self.assertTrue(web.actualizar_cerebro(self.destino, self.origen))
+        self.assertEqual(self._texto(), "uno")
+        self._versionar("dos")
+        self.assertTrue(web.actualizar_cerebro(self.destino, self.origen))
+        self.assertEqual(self._texto(), "dos")
+
+    def test_si_falla_se_queda_la_copia_anterior_y_no_lanza_error(self):
+        self.assertTrue(web.actualizar_cerebro(self.destino, self.origen))
+        shutil.rmtree(self.origen, onerror=lambda f, p, e: (os.chmod(p, 0o700), f(p)))  # GitHub «caído»
+        self.assertFalse(web.actualizar_cerebro(self.destino, self.origen))
+        self.assertEqual(self._texto(), "uno")
+
+    def test_sin_git_o_con_tiempo_agotado_devuelve_falso(self):
+        import subprocess
+        def sin_git(*a, **k):
+            raise FileNotFoundError("git")
+        def lento(*a, **k):
+            raise subprocess.TimeoutExpired("git", 1)
+        self.assertFalse(web.actualizar_cerebro(self.destino, self.origen, correr=sin_git))
+        self.assertFalse(web.actualizar_cerebro(self.destino, self.origen, correr=lento))
+
 
 class TestGitHubEnElServidor(TestHTTP):
     """Spec 099, fase 4: el administrador lista y clona SUS repositorios con el token de su entrada; nadie más, y solo en su carpeta."""
