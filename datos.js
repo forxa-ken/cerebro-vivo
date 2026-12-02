@@ -25,7 +25,7 @@ window.DATOS = {
     "q": "¿Qué reglas no se pueden romper?",
     "r": "Al empezar",
     "w": "Solo cambia con tu autorización",
-    "n": "Hay 10 reglas en este repositorio."
+    "n": "Hay 11 reglas en este repositorio."
    },
    {
     "p": "pendientes.md",
@@ -262,7 +262,7 @@ window.DATOS = {
     "e": "Avisa",
     "k": "auto",
     "ek": "warn",
-    "d": "Es lo primero que corre al abrir un chat (aviso SessionStart). Lee el estado real —pendientes, commits sin subir, cambios sin commitear, última línea del registro— y lo imprime, para que la IA no dependa de acordarse. Además lanza la poda, avisa de archivos gordos, secretos, librerías, memoria desactualizada y versión nueva del arnés, y muestra el traspaso del chat anterior, que después archiva. Recuerda entre chats los interruptores que estén encendidos: modo fábrica, modo colaborativo y un auditor externo con ajuste no habitual. Si hay proyectos hermanos, dice «N commits de X sin portar». Si todo está en orden, imprime una sola línea."
+    "d": "Es lo primero que corre al abrir un chat (aviso SessionStart). Lee el estado real —pendientes, commits sin subir, cambios sin commitear, última línea del registro— y lo imprime, para que la IA no dependa de acordarse. Además lanza la poda, avisa de archivos gordos, secretos, librerías, memoria desactualizada y versión nueva del arnés, y muestra el traspaso del chat anterior, que después archiva. Recuerda entre chats los interruptores que estén encendidos: modo fábrica, modo colaborativo y un auditor externo con ajuste no habitual. Si hay proyectos hermanos, dice «N commits de X sin portar». Si todo está en orden, imprime una sola línea. Desde la 1.66 copia la constitución en el contexto de la IA (no en tu pantalla) para que no dependa de abrirla, y cada mensaje lleva un recordatorio de la regla del idioma."
    },
    {
     "n": "Notas abiertas",
@@ -272,7 +272,7 @@ window.DATOS = {
     "e": "Avisa",
     "k": "auto",
     "ek": "warn",
-    "d": "Aviso UserPromptSubmit: cuando envías un mensaje, mira si hay notas nuevas de chats auxiliares en .brain/notas-chats/ que este chat aún no ha recibido y las imprime una vez. No mueve ni borra nada. Sin notas nuevas no imprime nada y no gasta tokens."
+    "d": "Aviso UserPromptSubmit: cuando envías un mensaje, mira si hay notas nuevas de chats auxiliares en .brain/notas-chats/ que este chat aún no ha recibido y las imprime una vez. No mueve ni borra nada. Sin notas nuevas no imprime nada y no gasta tokens. Desde la 1.102 también cierra el chat viejo tras un traspaso automático (--cerrar-chat): cualquier mensaje que se escriba en él se rechaza con un aviso que manda al chat nuevo; --reabrir es la salida de emergencia."
    },
    {
     "n": "Aviso de cierre",
@@ -283,6 +283,16 @@ window.DATOS = {
     "k": "auto",
     "ek": "warn",
     "d": "Aviso Stop (fin de cada respuesta). Si se tocaron archivos del proyecto y falta la línea en decisions.log, o pendientes.md pasó su tope de 8 KB, devuelve un aviso que la IA lee y corrige; avisa una sola vez por respuesta. Cierra por bloque de trabajo: avisa tras 15 ediciones sin cerrar, o antes si la tarea no pasa la prueba de retomar (otra IA no podría seguir solo con la petición y el git diff). En tareas pequeñas (hasta 2 archivos, ninguno sensible) escribe él mismo la línea. Desde la 1.44 también avisa «lanza el auditor» cuando hubo cambios de código o configuración (no si solo se tocaron documentos o la memoria). Los avisos que solo informan (chat largo, hito sin lección, auditor) se apagan en ese chat si salen 3 veces seguidas sin cambiar nada; el aviso de la línea del registro nunca se apaga. Desde la 1.48 también avisa del efecto en cadena: si se tocó un documento y no el que depende de él, lo recuerda; solo avisa y se apaga en ese chat si se repite."
+   },
+   {
+    "n": "Sugeridor de lecciones",
+    "f": "sugeridor.py",
+    "w": "Al cerrar, propone lo que quizá merece apuntarse; no escribe nada solo.",
+    "c": "Al acabar (dentro del aviso de cierre)",
+    "e": "Avisa",
+    "k": "auto",
+    "ek": "warn",
+    "d": "Idea tomada de Hermes Agent (spec 095). Lo llama cierre.py. Desde la última lección apuntada busca correcciones tuyas, decisiones y órdenes de consola repetidas 3 veces, descarta lo que la memoria ya recoge y avisa a la IA con las frases concretas, para que ella decida si son una lección, una decisión o un procedimiento. También ofrece guardar la respuesta (/guardar-respuesta). Solo sugiere: nada entra en la memoria sin tu aprobación. No llama a ninguna IA externa; lo revisa la propia IA del chat, así que no gasta una llamada extra."
    },
    {
     "n": "Hitos y lecciones",
@@ -402,7 +412,7 @@ window.DATOS = {
     "e": "Solo lee",
     "k": "mano",
     "ek": "ok",
-    "d": "Solo lectura. Lee los registros de Claude Code y, por chat, saca coste ponderado, tokens nuevos, salida, arranque, mensajes tuyos y correcciones, y los tokens por tarea terminada. --comparar enfrenta dos proyectos, --desglose ID da el coste mensaje a mensaje, --ritual separa cuánto del coste es ritual del arnés y cuánto es trabajo (y mide la prueba de retomar). Con --fabrica suma el gasto de la directora (sus chats, sin caché) y el de las sesiones de Codex por encargo de la fábrica; no cuenta los subagentes de Claude, que no tienen registro propio."
+    "d": "Solo lectura. Lee los registros de Claude Code y, por chat, saca coste ponderado, tokens nuevos, salida, arranque, mensajes tuyos y correcciones, y los tokens por tarea terminada. --comparar enfrenta dos proyectos, --desglose ID da el coste mensaje a mensaje, --ritual separa cuánto del coste es ritual del arnés y cuánto es trabajo (y mide la prueba de retomar). Con --fabrica suma el gasto de la directora (sus chats, sin caché) y el de las sesiones de Codex por encargo de la fábrica; no cuenta los subagentes de Claude, que no tienen registro propio. Con --skills mide qué skills se usan, en uno o en varios proyectos (--todos, --proyectos), y cuenta también las veces que se leyó su SKILL.md directamente."
    },
    {
     "n": "Fábrica de IA",
@@ -552,17 +562,17 @@ window.DATOS = {
     "e": "Actúa",
     "k": "mano",
     "ek": "act",
-    "d": "Inicio, decisiones, lecciones, specs, biblioteca, respuestas, buscador y uso medido (solo lectura). Pestaña Proyectos: registrar carpetas, simular actualizar o instalar y, tras una simulación reciente y con confirmación en pantalla, actualizar o instalar de verdad. Pestaña Tareas de cada proyecto: correr sus pruebas, ver el estado del auditor y cerrar una tarea, en segundo plano y con botón de Parar. Solo escucha en 127.0.0.1, pide una clave al azar en cada arranque y un token de un solo uso por acción, comprueba servidor y origen, y solo el dueño puede cambiar algo, solo en proyectos registrados y de uno en uno. Nunca sube a GitHub ni toca secretos. Ojo: las tareas ejecutan código del proyecto con tus permisos, así que solo con proyectos de confianza. Revisada por una IA externa en tres rondas; falta la prueba de uso real con clics en el navegador. Editar y aprobar (fases siguientes) sin hacer."
+    "d": "Inicio, decisiones, lecciones, specs, biblioteca, respuestas, buscador y uso medido (solo lectura). Pestaña Proyectos: registrar carpetas, simular actualizar o instalar y, tras una simulación reciente y con confirmación en pantalla, actualizar o instalar de verdad. Pestaña Tareas de cada proyecto: correr sus pruebas, ver el estado del auditor y cerrar una tarea, en segundo plano y con botón de Parar. Solo escucha en 127.0.0.1, pide una clave al azar en cada arranque y un token de un solo uso por acción, comprueba servidor y origen, y solo el dueño puede cambiar algo, solo en proyectos registrados y de uno en uno. Nunca sube a GitHub ni toca secretos. Ojo: las tareas ejecutan código del proyecto con tus permisos, así que solo con proyectos de confianza. Revisada por una IA externa en tres rondas; falta la prueba de uso real con clics en el navegador. Editar y aprobar (fases siguientes) sin hacer. Desde la 1.71 trae las pestañas Cerebro y Proyectos en tres columnas, el acceso con GitHub (solo lectura), el listado de tus repositorios, el clonado y el borrado de clones con simulación y confirmación, la vista previa de repositorios y el árbol de archivos de cada proyecto (con imágenes, incluidas texturas .tga y .blp). Desde la 1.91 también corre como servidor (--servidor) con entrada por GitHub: es la web de app.cerebrovivo.eu, que mantiene una copia de Cerebro Vivo bajada de GitHub cada hora (1.103), y en ella el administrador tiene además «Descubrimiento» (1.100), para recoger procesos de negocio."
    },
    {
     "n": "Ponerse al día con GitHub",
     "f": "sincronizar.py",
     "w": "Baja de GitHub lo nuevo y deja el ordenador listo para trabajar.",
-    "c": "A mano (/sincronizar)",
-    "e": "Baja, nunca sube",
+    "c": "A mano (/sincronizar, /sincronizar up)",
+    "e": "Baja; sube solo con «up»",
     "k": "mano",
     "ek": "warn",
-    "d": "git fetch y git pull --ff-only: solo avanza, nunca mezcla, pisa ni sube. Si la rama se separó o choca con cambios locales, lo dice y no toca nada. Después enseña el resumen de arranque y el traspaso. --simular solo cuenta lo que haría."
+    "d": "git fetch y git pull --ff-only: solo avanza, nunca mezcla, pisa ni sube. Si la rama se separó o choca con cambios locales, lo dice y no toca nada. Después enseña el resumen de arranque y el traspaso. --simular solo cuenta lo que haría. Desde la 1.101 tiene pareja: /sincronizar up sube lo hecho aquí antes de irte a otro ordenador. Lista los archivos sin commitear y solo los commitea si pasas --mensaje; nunca usa --force y, si GitHub tiene novedades, no sube y manda a bajar primero. /sincronizar sin palabra sigue siendo bajar."
    },
    {
     "n": "Textos en dos idiomas",
@@ -611,9 +621,7 @@ window.DATOS = {
     "Cerrar bien el trabajo",
     [
      "cerrar-una-tarea",
-     "implementada-no-es-hecha",
      "pendientes-solo-lo-que-falta",
-     "mover-no-borrar",
      "spec-antes-de-programar",
      "leccion"
     ]
@@ -631,9 +639,7 @@ window.DATOS = {
    [
     "Construir guardianes y hablar claro",
     [
-     "guardian-avisa-o-bloquea",
-     "probar-guardian-en-windows",
-     "explicar-a-darwin-en-llano"
+     "guardian-avisa-o-bloquea"
     ]
    ],
    [
@@ -1257,7 +1263,7 @@ window.DATOS = {
     "q": "Which rules can never be broken?",
     "r": "At the start",
     "w": "Only changes with your permission",
-    "n": "There are 10 rules in this repository."
+    "n": "There are 11 rules in this repository."
    },
    {
     "p": "pendientes.md",
@@ -1494,7 +1500,7 @@ window.DATOS = {
     "e": "Warns",
     "k": "auto",
     "ek": "warn",
-    "d": "It is the first thing that runs when a chat opens (SessionStart hook). It reads the real state —pending items, unpushed commits, uncommitted changes, last log line— and prints it, so the AI does not depend on remembering. It also runs the pruning, warns about big files, secrets, libraries, outdated memory and a new harness version, and shows the previous chat's handover, which it then archives. It reminds you, across chats, of any switch that is on: factory mode, collaborative mode and an external auditor with a non-default setting. If there are sibling projects, it says \"N commits from X not ported\". If everything is fine it prints a single line."
+    "d": "It is the first thing that runs when a chat opens (SessionStart hook). It reads the real state —pending items, unpushed commits, uncommitted changes, last log line— and prints it, so the AI does not depend on remembering. It also runs the pruning, warns about big files, secrets, libraries, outdated memory and a new harness version, and shows the previous chat's handover, which it then archives. It reminds you, across chats, of any switch that is on: factory mode, collaborative mode and an external auditor with a non-default setting. If there are sibling projects, it says \"N commits from X not ported\". If everything is fine it prints a single line. Since 1.66 it copies the constitution into the AI's context (not onto your screen) so it does not depend on opening it, and every message carries a reminder of the language rule."
    },
    {
     "n": "Open notes",
@@ -1504,7 +1510,7 @@ window.DATOS = {
     "e": "Warns",
     "k": "auto",
     "ek": "warn",
-    "d": "UserPromptSubmit hook: when you send a message, it checks whether there are new notes from helper chats in .brain/notas-chats/ that this chat has not received yet and prints them once. It moves and deletes nothing. With no new notes it prints nothing and spends no tokens."
+    "d": "UserPromptSubmit hook: when you send a message, it checks whether there are new notes from helper chats in .brain/notas-chats/ that this chat has not received yet and prints them once. It moves and deletes nothing. With no new notes it prints nothing and spends no tokens. Since 1.102 it also closes the old chat after an automatic hand-over (--cerrar-chat): any message typed in it is rejected with a notice that points to the new chat; --reabrir is the emergency exit."
    },
    {
     "n": "Closing reminder",
@@ -1515,6 +1521,16 @@ window.DATOS = {
     "k": "auto",
     "ek": "warn",
     "d": "Stop hook (end of every reply). If project files were touched and the line in decisions.log is missing, or pendientes.md went over its 8 KB cap, it returns a warning that the AI reads and fixes; it warns once per reply. It closes by block of work: it warns after 15 edits without closing, or earlier if the task fails the resume test (another AI could not continue from the request and the git diff alone). In small tasks (up to 2 files, none sensitive) it writes the line itself. Since 1.44 it also warns \"launch the auditor\" when code or configuration changed (not if only documents or memory were touched). Warnings that only inform (long chat, milestone without a lesson, auditor) switch themselves off in that chat if they appear 3 times in a row with nothing changing; the log-line warning never switches off. Since 1.48 it also warns about the chain effect: if one document was touched but not the one that depends on it, it reminds you; it only warns and switches itself off in that chat if repeated."
+   },
+   {
+    "n": "Lesson suggester",
+    "f": "sugeridor.py",
+    "w": "On closing, proposes what may be worth writing down; it never writes anything by itself.",
+    "c": "On finish (inside the closing warning)",
+    "e": "Warns",
+    "k": "auto",
+    "ek": "warn",
+    "d": "Idea taken from Hermes Agent (spec 095). It is called by cierre.py. Since the last lesson was written down it looks for corrections from you, decisions and console commands repeated 3 times, drops what the memory already holds and warns the AI with the exact phrases, so that it decides whether they are a lesson, a decision or a procedure. It also offers to save the answer (/guardar-respuesta). It only suggests: nothing enters the memory without your approval. It calls no external AI; the chat's own AI does the review, so it costs no extra call."
    },
    {
     "n": "Milestones and lessons",
@@ -1634,7 +1650,7 @@ window.DATOS = {
     "e": "Read only",
     "k": "mano",
     "ek": "ok",
-    "d": "Read-only. It reads the Claude Code logs and, per chat, gives weighted cost, new tokens, output, startup, your messages and corrections, and tokens per finished task. --comparar compares two projects, --desglose ID gives the cost message by message, --ritual separates how much of the cost is harness ritual and how much is work (and measures the resume test). With --fabrica it adds up the director's spending (her chats, without cache) and that of the Codex sessions per factory assignment; it does not count Claude subagents, which have no log of their own."
+    "d": "Read-only. It reads the Claude Code logs and, per chat, gives weighted cost, new tokens, output, startup, your messages and corrections, and tokens per finished task. --comparar compares two projects, --desglose ID gives the cost message by message, --ritual separates how much of the cost is harness ritual and how much is work (and measures the resume test). With --fabrica it adds up the director's spending (her chats, without cache) and that of the Codex sessions per factory assignment; it does not count Claude subagents, which have no log of their own. With --skills it measures which skills are used, in one or in several projects (--todos, --proyectos), and also counts the times their SKILL.md was read directly."
    },
    {
     "n": "AI factory",
@@ -1784,17 +1800,17 @@ window.DATOS = {
     "e": "Acts",
     "k": "mano",
     "ek": "act",
-    "d": "Home, decisions, lessons, specs, library, answers, search and measured usage (read-only). Projects tab: register folders, simulate update or install and, after a recent simulation and with on-screen confirmation, really update or install. Each project's Tasks tab: run its tests, see the auditor status and close a task, in the background with a Stop button. It only listens on 127.0.0.1, asks for a random key on every start and a one-use token per action, checks host and origin, and only the owner can change anything, only in registered projects and one at a time. It never pushes to GitHub or touches secrets. Note: tasks run the project's code with your permissions, so trusted projects only. Reviewed by an external AI in three rounds; real-use testing with browser clicks is still missing. Editing and approving (later phases) not built."
+    "d": "Home, decisions, lessons, specs, library, answers, search and measured usage (read-only). Projects tab: register folders, simulate update or install and, after a recent simulation and with on-screen confirmation, really update or install. Each project's Tasks tab: run its tests, see the auditor status and close a task, in the background with a Stop button. It only listens on 127.0.0.1, asks for a random key on every start and a one-use token per action, checks host and origin, and only the owner can change anything, only in registered projects and one at a time. It never pushes to GitHub or touches secrets. Note: tasks run the project's code with your permissions, so trusted projects only. Reviewed by an external AI in three rounds; real-use testing with browser clicks is still missing. Editing and approving (later phases) not built. Since 1.71 it has the Cerebro and Projects tabs in three columns, GitHub sign-in (read-only), the list of your repositories, cloning and deleting clones with simulation and confirmation, a repository preview and the file tree of each project (with images, including .tga and .blp textures). Since 1.91 it also runs as a server (--servidor) with GitHub sign-in: it is the web at app.cerebrovivo.eu, which keeps a copy of Cerebro Vivo downloaded from GitHub every hour (1.103), and there the administrator also has \"Discovery\" (1.100), to collect business processes."
    },
    {
     "n": "Catch up with GitHub",
     "f": "sincronizar.py",
     "w": "Pulls what is new from GitHub and leaves the computer ready to work.",
-    "c": "By hand (/sincronizar)",
-    "e": "Pulls, never pushes",
+    "c": "By hand (/sincronizar, /sincronizar up)",
+    "e": "Pulls; pushes only with \"up\"",
     "k": "mano",
     "ek": "warn",
-    "d": "git fetch and git pull --ff-only: it only moves forward, never merges, overwrites or pushes. If the branch diverged or clashes with local changes, it says so and touches nothing. Then it shows the startup summary and the handover. --simular only reports."
+    "d": "git fetch and git pull --ff-only: it only moves forward, never merges, overwrites or pushes. If the branch diverged or clashes with local changes, it says so and touches nothing. Then it shows the startup summary and the handover. --simular only reports. Since 1.101 it has a counterpart: /sincronizar up pushes what was done here before you move to another computer. It lists the uncommitted files and only commits them if you pass --mensaje; it never uses --force and, if GitHub has news, it does not push and sends you to pull first. /sincronizar with no word is still pull."
    },
    {
     "n": "Two-language texts",
@@ -1843,9 +1859,7 @@ window.DATOS = {
     "Closing work properly",
     [
      "cerrar-una-tarea",
-     "implementada-no-es-hecha",
      "pendientes-solo-lo-que-falta",
-     "mover-no-borrar",
      "spec-antes-de-programar",
      "leccion"
     ]
@@ -1863,9 +1877,7 @@ window.DATOS = {
    [
     "Building guardians and speaking plainly",
     [
-     "guardian-avisa-o-bloquea",
-     "probar-guardian-en-windows",
-     "explicar-a-darwin-en-llano"
+     "guardian-avisa-o-bloquea"
     ]
    ],
    [
