@@ -430,3 +430,4 @@
 2026-12-02 | otro | Claude (cerebro-vivo #76) | Pie de cerebrovivo.eu: añadidas fuentes ODD (Gentle Shell) y Hermes Agent (es/en), commit local en gh-pages y desplegado con --pagina; sin subir a GitHub | Cambio pequeño
 2026-12-02 | otro | Claude (cerebro-vivo #76) | Pagina publica al dia con la v1.103.0: guardian sugeridor, skills archivadas fuera, web/servidor, sincronizar up, cierre de chat, 11 reglas; desplegada en cerebrovivo.eu; commit local en gh-pages sin subir | Cambio pequeño
 2026-12-02 | otro | Claude (cerebro-vivo #76) | v1.103.1 actualizador: tests de la raiz del arnes no se reparten, retira .en sobrantes en proyectos es, kit-arranque conserva sus plantillas .en; prueba TestEdicionesEn; suite 1097 en verde; sin subir a GitHub | Cambio pequeño
+2026-12-02 | otro | Claude (cerebro-vivo #76) | Subido a GitHub main (63f6785 codigo v1.102.1-1.103.1, 675477f memoria); gh-pages sigue local | Cambio pequeño
