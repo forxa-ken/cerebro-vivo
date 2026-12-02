@@ -11,6 +11,8 @@ Sin notas nuevas solo imprime esa línea; ante cualquier fallo calla. Solo libre
 Spec 082: también lo lanza el hook `PreInvocation` de Antigravity (`.agents/hooks.json`): entrada con `conversationId`,
 solo actúa en `invocationNum == 1` y responde un JSON con `injectSteps` (formato según Gemini, sin comprobar en vivo)."""
 
+import argparse
+import datetime
 import json
 import os
 import sys
@@ -23,6 +25,7 @@ CARPETA = os.path.join(".brain", "notas-chats")
 ESTADO = ".avisadas.json"
 MAX_NOTAS = 3
 MAX_CARACTERES = 600
+CERRADOS = "chats_cerrados_estado.json"  # chats ya traspasados (spec 104); ignorado por Git
 
 
 def _leer_estado(carpeta):
@@ -80,6 +83,52 @@ def recordatorio_idioma(raiz):
     return tp("notas_abiertas_idioma")
 
 
+def _ruta_cerrados(raiz):
+    return os.path.join(raiz, ".brain", "guardianes", CERRADOS)
+
+
+def _leer_cerrados(raiz):
+    try:
+        with open(_ruta_cerrados(raiz), encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {}
+    except Exception:
+        return {}
+
+
+def cerrar_chat(raiz, sesion, siguiente=""):
+    """Marca el chat `sesion` como cerrado por traspaso (spec 104): desde ya, cada mensaje que se escriba en él se rechaza."""
+    cerrados = _leer_cerrados(raiz)
+    cerrados[sesion] = {"siguiente": siguiente, "fecha": datetime.datetime.now().isoformat(timespec="seconds")}
+    for viejo in list(cerrados)[:-50]:
+        del cerrados[viejo]
+    with open(_ruta_cerrados(raiz), "w", encoding="utf-8") as f:
+        json.dump(cerrados, f, ensure_ascii=False)
+
+
+def reabrir_chat(raiz, sesion):
+    """Quita la marca de cerrado (salida de emergencia). Devuelve True si había marca."""
+    cerrados = _leer_cerrados(raiz)
+    if sesion not in cerrados:
+        return False
+    del cerrados[sesion]
+    with open(_ruta_cerrados(raiz), "w", encoding="utf-8") as f:
+        json.dump(cerrados, f, ensure_ascii=False)
+    return True
+
+
+def bloqueo(datos, raiz=RAIZ):
+    """JSON de bloqueo del mensaje si el chat de `datos` ya se cerró por traspaso; si no, cadena vacía."""
+    if "conversationId" in datos:
+        return ""  # Antigravity: no hay forma de rechazar el mensaje desde el hook
+    sesion = str(datos.get("session_id") or "")
+    marca = _leer_cerrados(raiz).get(sesion) if sesion else None
+    if not marca:
+        return ""
+    siguiente = marca.get("siguiente") or tp("chat_cerrado_siguiente_desconocido")
+    return json.dumps({"decision": "block", "reason": tp("chat_cerrado_bloqueo", siguiente)}, ensure_ascii=False)
+
+
 def decidir(datos):
     """Devuelve (modo, sesion) según quién llama: Antigravity manda `conversationId`; Claude Code y Codex, `session_id`."""
     if "conversationId" in datos:
@@ -104,9 +153,33 @@ def salida(datos, raiz=RAIZ):
     return texto
 
 
+def _cli(argv):
+    """`--cerrar-chat [NOMBRE]` / `--reabrir`: lo usa la IA como último paso del traspaso automático (sesión en CLAUDE_CODE_SESSION_ID)."""
+    ap = argparse.ArgumentParser(description="Cierra (o reabre) el chat actual tras un traspaso (spec 104).")
+    ap.add_argument("--cerrar-chat", nargs="?", const="", metavar="NOMBRE_DEL_CHAT_NUEVO")
+    ap.add_argument("--reabrir", action="store_true")
+    ap.add_argument("--sesion", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
+    args = ap.parse_args(argv)
+    if not args.sesion:
+        print(tp("chat_cerrado_sin_sesion"))
+        return 1
+    if args.reabrir:
+        print(tp("chat_cerrado_reabierto") if reabrir_chat(RAIZ, args.sesion) else tp("chat_cerrado_no_estaba"))
+        return 0
+    cerrar_chat(RAIZ, args.sesion, args.cerrar_chat or "")
+    print(tp("chat_cerrado_ok"))
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1:
+        return _cli(sys.argv[1:])
     try:
         datos = json.loads(sys.stdin.read() or "{}")
+        bl = bloqueo(datos)
+        if bl:
+            sys.stdout.buffer.write(bl.encode("utf-8"))
+            return 0
         texto = salida(datos)
         if texto:
             sys.stdout.buffer.write(texto.encode("utf-8"))

@@ -9,6 +9,7 @@ copias_bd/
 /.brain/guardianes/eventos_chat_estado.json
 /.brain/guardianes/arranque_estado.json
 /.brain/guardianes/cierre_estado.json
+/.brain/guardianes/chats_cerrados_estado.json
 /.brain/.obsidian/
 /.brain/guardianes/auditor_pendiente.json
 /.brain/guardianes/guardianes.local.json

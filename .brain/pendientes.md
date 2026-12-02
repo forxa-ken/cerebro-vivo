@@ -27,6 +27,7 @@ Lista viva de **lo que falta**. Una línea por punto. **Numeración fija** (los 
 - **71:** (spec 103 fase 1, v1.100.0) Falta: desplegar y tu prueba.
 - **66:** (idea 2 de Hermes Agent, aparcada por Darwin 2026-11-27) `buscar.py` también sobre `archive/traspasos/` y notas. Hermes busca en sesiones pasadas; Cerebro solo en `.brain/` vivo. Sin spec; tras la 095.
 - **72:** (orden de Darwin 2026-12-01; se hace mañana) `desplegar_servidor.py`: excluir de la copia de seguridad previa los proyectos clonados (`--exclude='./usuarios/*/proyectos'`), porque ya están en GitHub (la copia pasa de 3,3 GB a KB). Antes de hacerlo, confirmar que nada en el servidor se edita sin subir. La poda a 2 copias ya está hecha (v1.101.1), sin probar en un despliegue real.
+- **73:** (orden de Darwin 2026-12-02) Adaptar el elicitador de requisitos (spec 103, `/descubrir`, skill `descubrir-proceso`) a proyectos que no sean solo de automatización de procesos: hoy la guía de entrevista, los hallazgos y el BPMN están pensados para levantar un proceso de negocio. Falta: spec nueva con qué preguntas, formularios y salidas sirven para otros proyectos (app, producto, web) y cómo alimenta la spec de la fábrica; la decide Darwin. Sin empezar.
 
 ## Esperando tu prueba (Darwin)
 

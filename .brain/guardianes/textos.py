@@ -52,6 +52,7 @@ TEXTOS = {
         "longitud_aviso": ("Este chat ya pesa ~%dk tokens de contexto: cada mensaje relee todo y cuesta más. Regla común de Cerebro Vivo (ajuste chat_nuevo_auto activo): abre TÚ el chat nuevo, sin preguntar. "
                            "1) PRIMERO escribe .brain/traspaso.md (plantilla en .brain/biblioteca/PLANTILLA_TRASPASO.md: sus últimas palabras literales, decisiones, estado de cada punto, lo que no se ha subido). "
                            "2) Llama SIEMPRE a start_session (cárgala con ToolSearch si hace falta; contexto fresh, initiation user_asked, encargo: leer .brain/traspaso.md, ejecutar traspaso-in entro, que incluye separarse con detach_session aunque crea que cortaría los avisos, y contarlo en 4-5 viñetas) y enseguida a detach_session con su id. "
+                           "Después de tener el chat nuevo, CIERRA este: ejecuta python .brain/guardianes/notas_abiertas.py --cerrar-chat \"NOMBRE DEL CHAT NUEVO\" (desde ese momento este chat rechaza cualquier mensaje y manda a Darwin al nuevo; no hagas nada más aquí). "
                            "Nunca digas que la app lo rechaza sin haber hecho la llamada. Si initiation user_asked da error, prueba una vez con own_initiative (queda una tarjeta para un clic). "
                            "3) Dile a Darwin, en lenguaje llano, cómo se llama el chat nuevo. Solo si no tienes la herramienta o las llamadas fallan, déjale la frase para pegar: «%s»"),
         "longitud_aviso_fabrica": ("MODO FÁBRICA: este chat es la directora, así que el chat nuevo también lo es. En ese start_session usa model claude-sonnet-5-5 (o el de la 2.ª línea de .brain/fabrica/directora_n.txt si Darwin eligió otro), effort medium, title «directora #N» y name «directora-N» (N = el número de .brain/fabrica/directora_n.txt más 1; guarda el nuevo número en ese archivo). Después de detach_session, comprueba con get_session que quedó en Sonnet con esfuerzo medio y, si no, corrígelo con set_session_model y set_session_effort. Dile a Darwin el nombre del chat nuevo."),
@@ -397,6 +398,12 @@ TEXTOS = {
         "notas_abiertas_idioma": "Recuerda (regla de idioma del proyecto): responde en español en todo, también en los mensajes de avance mientras trabajas y en los resúmenes.",
         "notas_abiertas_nota_nueva_chat": "NOTA NUEVA DE UN CHAT AUXILIAR (spec 081; cuéntasela a Darwin en una frase y sigue con lo suyo):",
         "notas_abiertas_mas_brain_notas": "(y %d más en .brain/notas-chats/)",
+        "chat_cerrado_bloqueo": "Este chat ya está CERRADO: su trabajo pasó a otro chat por el traspaso. No se puede hacer nada más aquí. Sigue en el chat nuevo: %s (búscalo en la lista de chats de la izquierda).",
+        "chat_cerrado_siguiente_desconocido": "el chat nuevo que abrió este (el de nombre más reciente)",
+        "chat_cerrado_ok": "Chat marcado como cerrado: cualquier mensaje nuevo en él será rechazado y se mandará al chat nuevo.",
+        "chat_cerrado_sin_sesion": "No sé qué chat es este (falta CLAUDE_CODE_SESSION_ID). Usa --sesion ID.",
+        "chat_cerrado_reabierto": "Chat reabierto: vuelve a aceptar mensajes.",
+        "chat_cerrado_no_estaba": "Este chat no estaba marcado como cerrado.",
         # indices.py
         "indices_hechos_indice_tiene": "hechos-indice.md no tiene tabla",
         "indices_punto_esta_hechos": "El punto %s ya está en hechos.md",
@@ -1175,6 +1182,7 @@ TEXTOS = {
         "longitud_aviso": ("This chat already weighs ~%dk tokens of context: every message rereads everything and costs more. Common Cerebro Vivo rule (setting chat_nuevo_auto on): open the new chat YOURSELF, without asking. "
                            "1) FIRST write .brain/traspaso.md (template in .brain/biblioteca/PLANTILLA_TRASPASO.md: their last literal words, decisions, status of each item, what has not been pushed). "
                            "2) ALWAYS call start_session (load it with ToolSearch if needed; fresh context, initiation user_asked, task: read .brain/traspaso.md, run traspaso-in entro, which includes detaching with detach_session even if it thinks that would cut the notices, and report it in 4-5 bullets) and right after detach_session with its id. "
+                           "Once the new chat exists, CLOSE this one: run python .brain/guardianes/notas_abiertas.py --cerrar-chat \"NEW CHAT NAME\" (from then on this chat rejects any message and points Darwin to the new one; do nothing more here). "
                            "Never say the app refuses it without having made the call. If initiation user_asked returns an error, try once with own_initiative (it leaves a card for one click). "
                            "3) Tell Darwin, in plain words, the name of the new chat. Only if you lack the tool or the calls fail, leave them the phrase to paste: «%s»"),
         "longitud_aviso_fabrica": ("FACTORY MODE: this chat is the director, so the new chat is too. In that start_session use model claude-sonnet-5-5 (or the one on line 2 of .brain/fabrica/directora_n.txt if Darwin chose another), effort medium, title «directora #N» and name «directora-N» (N = the number in .brain/fabrica/directora_n.txt plus 1; save the new number in that file). After detach_session, check with get_session that it is on Sonnet with medium effort and, if not, fix it with set_session_model and set_session_effort. Tell Darwin the new chat's name."),
@@ -1509,6 +1517,12 @@ TEXTOS = {
         "notas_abiertas_idioma": "Reminder (project language rule): reply in English in everything, including progress messages while you work and summaries.",
         "notas_abiertas_nota_nueva_chat": "NEW NOTE FROM A HELPER CHAT (spec 081; tell Darwin about it in one sentence and carry on with your work):",
         "notas_abiertas_mas_brain_notas": "(and %d more in .brain/notas-chats/)",
+        "chat_cerrado_bloqueo": "This chat is now CLOSED: its work was handed over to another chat. Nothing more can be done here. Continue in the new chat: %s (find it in the chat list on the left).",
+        "chat_cerrado_siguiente_desconocido": "the new chat this one opened (the one with the most recent name)",
+        "chat_cerrado_ok": "Chat marked as closed: any new message in it will be rejected and pointed to the new chat.",
+        "chat_cerrado_sin_sesion": "I do not know which chat this is (CLAUDE_CODE_SESSION_ID is missing). Use --sesion ID.",
+        "chat_cerrado_reabierto": "Chat reopened: it accepts messages again.",
+        "chat_cerrado_no_estaba": "This chat was not marked as closed.",
         "indices_hechos_indice_tiene": "hechos-indice.md has no table",
         "indices_punto_esta_hechos": "Item %s is already in hechos.md",
         "indices_encuentro_punto_pendientes": "I cannot find item %s in pendientes.md (use --conservar if the rest is still pending)",

@@ -712,3 +712,6 @@ Una línea por versión. Subir `VERSION`, anotar aquí y lanzar `python generar_
 
 ## 1.101.1 (2026-12-01)
 - `desplegar_servidor.py`: el servidor **solo guarda las 2 últimas copias de seguridad** previas al despliegue (`COPIAS_MAX`). Antes cada despliegue copiaba 3,3 GB y 5 copias llenaron 16 GB del disco. Excluir de la copia los proyectos clonados queda pendiente (punto 72). Orden de Darwin.
+
+## 1.102.0 (2026-12-02)
+- **Chat cerrado tras el traspaso automático** (spec 104, orden de Darwin): al abrir el chat nuevo, el chat viejo se marca como cerrado con `notas_abiertas.py --cerrar-chat "NOMBRE"`; desde entonces cualquier mensaje que se escriba en él se rechaza con un aviso que manda al chat nuevo. Salida de emergencia: `--reabrir`. El aviso de chat largo (`longitud_aviso`, es/en) ya manda a la IA hacerlo. La marca vive en `chats_cerrados_estado.json` (ignorado por Git). Solo Claude Code (Antigravity no permite rechazar el mensaje). Pendiente: anotar el paso también en la skill `traspaso-in` (esta sesión no podía editar `.claude/`).

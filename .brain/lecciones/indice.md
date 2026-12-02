@@ -17,6 +17,6 @@
 | [metodo-guardianes-y-pruebas](metodo-guardianes-y-pruebas.md) | 18 |
 | [metodo-heredocs-rutas-y-comillas](metodo-heredocs-rutas-y-comillas.md) | 4 |
 | [metodo-heredocs-saltos-de-linea](metodo-heredocs-saltos-de-linea.md) | 16 |
-| [metodo-herramientas-y-rutas](metodo-herramientas-y-rutas.md) | 17 |
-| [metodo-investigacion-y-rutas](metodo-investigacion-y-rutas.md) | 8 |
+| [metodo-herramientas-y-rutas](metodo-herramientas-y-rutas.md) | 18 |
+| [metodo-investigacion-y-rutas](metodo-investigacion-y-rutas.md) | 9 |
 | [metodo-scripts-que-generan-scripts](metodo-scripts-que-generan-scripts.md) | 1 |

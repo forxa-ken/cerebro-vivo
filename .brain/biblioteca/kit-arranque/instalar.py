@@ -406,7 +406,7 @@ def instalar(destino, nombre, dueno, idioma, pruebas, ias, nivel, hoy=None, simu
     ignorar = os.path.join(destino, ".gitignore")
     previo = leer(ignorar) if os.path.exists(ignorar) else ""
     secretos = [a for a in cfg["secretos"]["archivos_secretos"] if a not in previo.splitlines()]
-    nuevas = [l for l in ["__pycache__/", "/.brain/guardianes/librerias_estado.json", "/.brain/guardianes/longitud_estado.json", "/.brain/guardianes/secretos_estado.json", "/.brain/guardianes/eventos_chat_estado.json", "/.brain/guardianes/arranque_estado.json", "/.brain/guardianes/cierre_estado.json", "/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/guardianes.local.json", "/.brain/copias_arnes/"] + secretos if l not in previo.splitlines()]
+    nuevas = [l for l in ["__pycache__/", "/.brain/guardianes/librerias_estado.json", "/.brain/guardianes/longitud_estado.json", "/.brain/guardianes/secretos_estado.json", "/.brain/guardianes/eventos_chat_estado.json", "/.brain/guardianes/arranque_estado.json", "/.brain/guardianes/cierre_estado.json", "/.brain/guardianes/chats_cerrados_estado.json","/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/guardianes.local.json", "/.brain/copias_arnes/"] + secretos if l not in previo.splitlines()]
     if nuevas:
         with open(ignorar, "a", encoding="utf-8", newline="\n") as f:
             f.write(("" if not previo or previo.endswith("\n") else "\n") + "\n".join(nuevas) + "\n")
