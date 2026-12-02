@@ -432,3 +432,4 @@
 2026-12-02 | otro | Claude (cerebro-vivo #76) | v1.103.1 actualizador: tests de la raiz del arnes no se reparten, retira .en sobrantes en proyectos es, kit-arranque conserva sus plantillas .en; prueba TestEdicionesEn; suite 1097 en verde; sin subir a GitHub | Cambio pequeño
 2026-12-02 | otro | Claude (cerebro-vivo #76) | Subido a GitHub main (63f6785 codigo v1.102.1-1.103.1, 675477f memoria); gh-pages sigue local | Cambio pequeño
 2026-12-02 | otro | Claude (cerebro-vivo #77) | v1.104.0 spec 107: el actualizador fusiona textos.py modificado a mano (claves nuevas es/en por ast), bloquea sin escribir si no puede, avisa de codigo a mano; 12 pruebas; suite 1111 en verde; sin subir a GitHub | Cambio pequeño
+2026-12-02 | otro | Claude (cerebro-vivo #76) | Traspaso del chat #76 al #77 escrito (v1.104.0 subida) | Cambio pequeño
