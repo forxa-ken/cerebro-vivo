@@ -20,6 +20,7 @@ de forma atómica; la versión se anota con lo que quedó sin aplicar (`sin_apli
 escribir; y un proyecto de nivel ligero o medio no recibe nada. Solo librería estándar."""
 
 import argparse
+import ast
 import datetime
 import hashlib
 import json
@@ -472,6 +473,102 @@ def quitar_carpetas_vacias(proyecto, ruta):
         carpeta = os.path.dirname(carpeta)
 
 
+TEXTOS_REL = ".brain/guardianes/textos.py"
+_MARCADORES = re.compile(r"%(?:\([^)]*\))?[-#0 +]*\d*(?:\.\d+)?[a-zA-Z%]")
+
+
+def _leer_textos(fuente):
+    """Spec 107: lee por estructura el dict `TEXTOS` de un `textos.py` (texto con saltos `\\n`).
+    Devuelve (lineas, {idioma: (entradas, linea_de_cierre)}, (primera, ultima línea de TEXTOS)); `entradas` = {clave: (ini, fin, valor)}.
+    ValueError si no compila, no hay `TEXTOS` con `es` y `en`, o el cierre de un idioma no está en su propia línea."""
+    try:
+        arbol = ast.parse(fuente)
+    except (SyntaxError, ValueError) as e:
+        raise ValueError(tp("actualizar_arnes_textos_no_compila")) from e
+    lineas = fuente.split("\n")
+    for nodo in arbol.body:
+        if isinstance(nodo, ast.Assign) and isinstance(nodo.value, ast.Dict) and any(isinstance(t, ast.Name) and t.id == "TEXTOS" for t in nodo.targets):
+            break
+    else:
+        raise ValueError(tp("actualizar_arnes_textos_no_compila"))
+    idiomas = {}
+    for k, v in zip(nodo.value.keys, nodo.value.values):
+        if isinstance(k, ast.Constant) and k.value in ("es", "en") and isinstance(v, ast.Dict):
+            entradas = {}
+            for kk, vv in zip(v.keys, v.values):
+                if not (isinstance(kk, ast.Constant) and isinstance(kk.value, str) and isinstance(vv, ast.Constant)):
+                    raise ValueError(tp("actualizar_arnes_textos_no_compila"))
+                entradas[kk.value] = (kk.lineno, vv.end_lineno, vv.value)
+            idiomas[k.value] = (entradas, v.end_lineno)
+    if set(idiomas) != {"es", "en"}:
+        raise ValueError(tp("actualizar_arnes_textos_no_compila"))
+    return lineas, idiomas, (nodo.lineno, nodo.end_lineno)
+
+
+def _claves_por_texto(texto):
+    """Plan B cuando `textos.py` no compila: claves `"nombre": ` encontradas a ojo, sin distinguir idioma."""
+    return set(re.findall(r'^\s*"([^"\n]+)"\s*:', texto, re.M))
+
+
+def faltan_en_textos(nuevo, actual):
+    """Claves del `textos.py` del arnés (bytes normalizados) que el del proyecto no tiene: lista de claves únicas, ordenada.
+    Con un archivo que no compila usa la lectura a ojo."""
+    nuevo, actual = nuevo.decode("utf-8"), actual.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    _, ide_nuevo, _ = _leer_textos(nuevo)
+    try:
+        _, ide_act, _ = _leer_textos(actual)
+        propias = {i: set(ide_act[i][0]) for i in ide_act}
+    except ValueError:
+        propias = {i: _claves_por_texto(actual) for i in ide_nuevo}
+    return sorted({c for i in ide_nuevo for c in ide_nuevo[i][0] if c not in propias[i]})
+
+
+def fusionar_textos(nuevo, actual):
+    """Spec 107: añade al final de `es` y de `en` del `textos.py` del proyecto (`actual`, bytes) las claves que solo trae el del arnés (`nuevo`).
+    No toca claves existentes ni propias ni el resto del archivo. Devuelve {'datos', 'añadidas': {'es': [...], 'en': [...]},
+    'formato': [claves con distintos %], 'resto_distinto': bool}; `datos` ya viene comprobado (compila, no pierde ni cambia claves,
+    trae todas las del arnés). ValueError si no se puede con seguridad."""
+    crlf = b"\r\n" in actual
+    texto_nuevo, texto_act = nuevo.decode("utf-8"), actual.decode("utf-8").replace("\r\n", "\n")
+    lin_nuevo, ide_nuevo, bloque_nuevo = _leer_textos(texto_nuevo)
+    lin_act, ide_act, bloque_act = _leer_textos(texto_act)
+    anadidas, formato = {}, set()
+    for idioma in ("en", "es"):  # de abajo arriba, para que los números de línea de arriba sigan valiendo
+        entradas_n, entradas_a = ide_nuevo[idioma][0], ide_act[idioma][0]
+        faltan = [c for c in sorted(entradas_n, key=lambda c: entradas_n[c][0]) if c not in entradas_a]
+        anadidas[idioma] = faltan
+        for c in entradas_a:
+            if c in entradas_n and isinstance(entradas_n[c][2], str) and isinstance(entradas_a[c][2], str) \
+                    and sorted(_MARCADORES.findall(entradas_n[c][2])) != sorted(_MARCADORES.findall(entradas_a[c][2])):
+                formato.add(c)
+        if not faltan:
+            continue
+        cierre = ide_act[idioma][1]
+        if lin_act[cierre - 1].strip() not in ("}", "},"):
+            raise ValueError(tp("actualizar_arnes_textos_no_fusionable"))
+        if entradas_a:
+            ultima = max(e[1] for e in entradas_a.values())
+            if not lin_act[ultima - 1].rstrip().endswith(","):
+                raise ValueError(tp("actualizar_arnes_textos_no_fusionable"))
+        bloque = ["        # añadidas por el actualizador del arnés (spec 107)"]
+        for c in faltan:
+            ini, fin, _ = entradas_n[c]
+            bloque += lin_nuevo[ini - 1:fin]
+        lin_act[cierre - 1:cierre - 1] = bloque
+    fusionado = "\n".join(lin_act)
+    # Comprobación antes de escribir: compila, no pierde ni cambia nada de lo que había y trae todo lo del arnés.
+    _, ide_fus, _ = _leer_textos(fusionado)
+    for idioma in ("es", "en"):
+        ef = ide_fus[idioma][0]
+        if any(c not in ef or ef[c][2] != e[2] for c, e in ide_act[idioma][0].items()) or any(c not in ef for c in ide_nuevo[idioma][0]):
+            raise ValueError(tp("actualizar_arnes_textos_no_fusionable"))
+    def resto(lineas, bloque):
+        return [l.rstrip() for n, l in enumerate(lineas, 1) if not bloque[0] <= n <= bloque[1]]
+    resto_distinto = resto(lin_nuevo, bloque_nuevo) != resto(texto_act.split("\n"), bloque_act)
+    datos = fusionado.replace("\n", "\r\n") if crlf else fusionado
+    return {"datos": datos.encode("utf-8"), "añadidas": anadidas, "formato": sorted(formato), "resto_distinto": resto_distinto}
+
+
 def sincronizar(repo, proyecto, dueno=None, simular=False, forzar=(), adoptar=(), ahora=None, forzar_todo=False):
     """Compara el proyecto con el repo y (si no es simulación) copia lo que toca.
     Devuelve {'version_antes', 'version', 'nuevos', 'actualizados', 'sin_cambios', 'a_mano', 'forzados', 'retirados', 'retirados_a_mano',
@@ -490,7 +587,8 @@ def sincronizar(repo, proyecto, dueno=None, simular=False, forzar=(), adoptar=()
     forzar = {f.replace("\\", "/") for f in forzar}
     res = {"version_antes": registro.get("version"), "version": manifiesto.get("version"), "nuevos": [], "actualizados": [],
            "sin_cambios": [], "a_mano": [], "forzados": [], "copia": None, "claves_nuevas": claves_nuevas(repo, proyecto),
-           "claves_escritas": {}, "valores_migrados": {}, "hooks_nuevos": [], "fichas": [], "retirados": [], "retirados_a_mano": [], "filas_quitadas": [], "sin_aplicar": []}
+           "claves_escritas": {}, "valores_migrados": {}, "hooks_nuevos": [], "fichas": [], "retirados": [], "retirados_a_mano": [], "filas_quitadas": [], "sin_aplicar": [],
+           "fusionados": {}, "codigo_a_mano": [], "bloqueo": None}
     por_escribir = []  # (rel, destino, contenido, existia)
     for fuente, rel in destinos(manifiesto, proyecto):
         destino = ruta_segura(proyecto, rel)
@@ -515,8 +613,33 @@ def sincronizar(repo, proyecto, dueno=None, simular=False, forzar=(), adoptar=()
             res["forzados"].append(rel)
             por_escribir.append((rel, destino, nuevo, True))
             archivos_reg[rel] = h_nuevo
+        elif rel == TEXTOS_REL:
+            # Spec 107: el diccionario de textos se fusiona (claves nuevas del arnés) en vez de dejarlo viejo; el registro no cambia
+            # (sigue «modificado a mano»), así la próxima vez vuelve a fusionar y no pisa lo propio.
+            try:
+                fus = fusionar_textos(nuevo, leer_bytes(destino))
+            except ValueError as e:
+                try:
+                    faltan = faltan_en_textos(nuevo, leer_bytes(destino))
+                except ValueError:
+                    faltan = []
+                res["a_mano"].append(rel)
+                if faltan or str(e) == tp("actualizar_arnes_textos_no_compila"):
+                    res["bloqueo"] = {"archivo": rel, "motivo": str(e), "faltan": faltan}
+                continue
+            nuevas = fus["añadidas"]
+            if nuevas["es"] or nuevas["en"]:
+                res["fusionados"] = {"es": nuevas["es"], "en": nuevas["en"], "formato": fus["formato"], "resto_distinto": fus["resto_distinto"]}
+                por_escribir.append((rel, destino, fus["datos"], True))
+            else:
+                res["a_mano"].append(rel)  # ya trae todas las claves: nada que fusionar
         else:
             res["a_mano"].append(rel)  # modificado a mano (o sin registro previo): no se pisa
+    if res["bloqueo"]:
+        # Spec 107: sin las claves que trae el textos.py nuevo, el código nuevo fallaría; no se aplica nada y el proyecto queda como estaba.
+        res.update({"nuevos": [], "actualizados": [], "forzados": [], "sin_cambios": [], "claves_nuevas": []})
+        res["sin_aplicar"] = sorted(res["a_mano"])
+        return res
     por_retirar = []  # (rel, destino)
     for rel in destinos_retirados(manifiesto) + ediciones_en_sobrantes(manifiesto, proyecto):
         destino = ruta_segura(proyecto, rel)
@@ -531,6 +654,7 @@ def sincronizar(repo, proyecto, dueno=None, simular=False, forzar=(), adoptar=()
         else:
             res["retirados_a_mano"].append(rel)  # modificado a mano o sin registro: no se toca
     res["sin_aplicar"] = sorted(res["a_mano"] + res["retirados_a_mano"])
+    res["codigo_a_mano"] = [r for r in res["a_mano"] if r.endswith(".py") and (r.startswith(".brain/guardianes/") or r.startswith("tests/"))]
     salen = {_skill_de(rel) for rel in res["retirados"] if rel.startswith(".claude/")} - {None}
     res["filas_quitadas"] = filas_de_retiradas(manifiesto, proyecto, salen)
     if simular:
@@ -685,6 +809,9 @@ def informe_migracion(res, simular):
 
 
 def informe(res, simular):
+    if res.get("bloqueo"):
+        b = res["bloqueo"]
+        return tp("actualizar_arnes_textos_bloqueo") % (b["motivo"], len(b["faltan"]), ", ".join(b["faltan"]) or "?")
     L = [tp("actualizar_arnes_arnes") % (res["version_antes"] or tp("actualizar_arnes_sin_registrar"), res["version"], tp("actualizar_arnes_simulacion_escribio_nada2") if simular else "")]
     for clave, titulo in (("nuevos", tp("actualizar_arnes_archivos_nuevos")), ("actualizados", tp("actualizar_arnes_archivos_actualizan")), ("forzados", tp("actualizar_arnes_archivos_pisados_forzar"))):
         if res[clave]:
@@ -697,6 +824,17 @@ def informe(res, simular):
     if res["a_mano"]:
         L.append(tp("actualizar_arnes_modificados_mano_sin") % len(res["a_mano"]))
         L += ["  ! " + r for r in res["a_mano"]]
+    if res.get("codigo_a_mano"):
+        L.append(tp("actualizar_arnes_codigo_a_mano") % (len(res["codigo_a_mano"]), ", ".join(res["codigo_a_mano"])))
+    if res.get("fusionados"):
+        f = res["fusionados"]
+        todas = sorted(set(f["es"]) | set(f["en"]))
+        L.append(tp("actualizar_arnes_textos_fusionados") % (tp("actualizar_arnes_textos_irian") if simular else tp("actualizar_arnes_textos_hechas"),
+                                                              len(todas), len(f["es"]), len(f["en"]), ", ".join(todas)))
+        if f["formato"]:
+            L.append(tp("actualizar_arnes_textos_aviso_formato") % (len(f["formato"]), ", ".join(f["formato"])))
+        if f["resto_distinto"]:
+            L.append(tp("actualizar_arnes_textos_aviso_resto"))
     if res.get("retirados_a_mano"):
         L.append(tp("actualizar_arnes_retirados_arnes_pero") % len(res["retirados_a_mano"]))
         L += ["  ! " + r for r in res["retirados_a_mano"]]
@@ -768,6 +906,8 @@ def main(argv=None, repo=None):
             return 0
         res = sincronizar(repo, proyecto, dueno=a.dueno, simular=a.simular, forzar=a.forzar, forzar_todo=a.forzar_todo)
         print(informe(res, a.simular))
+        if res.get("bloqueo"):
+            return 1
         if a.simular or a.sin_pruebas:
             return 0
         ok, texto = correr_pruebas(repo, proyecto)

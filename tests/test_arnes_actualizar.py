@@ -773,3 +773,182 @@ class TestEdicionesEn(Base):
         for rel in ("tests/test_desplegar_servidor.py", "tests/test_borrar_todo.py"):
             self.assertNotIn(rel, repartidos)
         self.assertNotIn("tests.test_desplegar_servidor", gm.PRUEBAS)
+
+
+TEXTOS_ARNES = '''"""textos"""
+TEXTOS = {
+    "es": {
+        # grupo
+        "a": "uno %s",
+        "b": ("dos "
+              "tres"),
+        "nueva1": "nueva uno %d",
+        "nueva2": "nueva dos",
+    },
+    "en": {
+        "a": "one %s",
+        "b": "two three",
+        "nueva1": "new one %d",
+        "nueva2": "new two",
+    },
+}
+
+
+def tp(clave, *args):
+    return TEXTOS["es"][clave]
+'''
+TEXTOS_PROYECTO = '''"""textos"""
+TEXTOS = {
+    "es": {
+        # grupo
+        "a": "uno mío %s",
+        "b": ("dos "
+              "tres"),
+        "propia": "solo de este proyecto",
+    },
+    "en": {
+        "a": "one mine %s",
+        "b": "two three",
+        "propia": "only this project",
+    },
+}
+
+
+def tp(clave, *args):
+    return TEXTOS["es"][clave]
+'''
+RUTA_TEXTOS = ".brain/guardianes/textos.py"
+
+
+class TestFusionTextos(Base):
+    """Spec 107: `textos.py` modificado a mano se fusiona (claves nuevas del arnés) y, si no se puede, se avisa y no se aplica nada."""
+
+    def setUp(self):
+        super().setUp()
+        self.poner_repo({RUTA_TEXTOS: TEXTOS_ARNES}, "2.0.0")
+        escribir(self.proy, ".brain/guardianes/guardianes.json", json.dumps({}))
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO)
+
+    def claves(self, rel=RUTA_TEXTOS):
+        ns = {}
+        exec(compile(leer(self.proy, rel), rel, "exec"), ns)
+        return ns["TEXTOS"]
+
+    def test_anade_las_claves_nuevas_en_es_y_en_sin_tocar_las_propias(self):
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(res["fusionados"]["es"], ["nueva1", "nueva2"])
+        self.assertEqual(res["fusionados"]["en"], ["nueva1", "nueva2"])
+        self.assertNotIn(RUTA_TEXTOS, res["a_mano"])
+        t = self.claves()
+        for idioma in ("es", "en"):
+            self.assertEqual(sorted(t[idioma]), ["a", "b", "nueva1", "nueva2", "propia"])
+        self.assertEqual(t["es"]["a"], "uno mío %s", "una clave existente no se pisa aunque el arnés la diga distinta")
+        self.assertEqual(t["es"]["propia"], "solo de este proyecto")
+        self.assertEqual(t["en"]["nueva1"], "new one %d")
+        self.assertEqual(t["es"]["b"], "dos tres", "las claves de varias líneas se copian enteras")
+
+    def test_deja_copia_de_seguridad_y_el_registro_sigue_diciendo_a_mano(self):
+        antes = leer(self.proy, RUTA_TEXTOS)
+        reg_antes = act.cargar_registro(self.proy)
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(leer(self.proy, res["copia"].replace("\\", "/") + "/" + RUTA_TEXTOS), antes)
+        self.assertNotEqual(act.cargar_registro(self.proy)["archivos"].get(RUTA_TEXTOS), act.huella(act._normalizar(leer(self.proy, RUTA_TEXTOS).encode("utf-8"), RUTA_TEXTOS)))
+        self.assertEqual(act.cargar_registro(self.proy)["archivos"].get(RUTA_TEXTOS), reg_antes.get("archivos", {}).get(RUTA_TEXTOS))
+
+    def test_segunda_pasada_es_estable_y_no_pisa_lo_propio(self):
+        act.sincronizar(self.repo, self.proy)
+        despues = leer(self.proy, RUTA_TEXTOS)
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(res["fusionados"], {})
+        self.assertEqual(leer(self.proy, RUTA_TEXTOS), despues)
+        self.assertEqual(self.claves()["es"]["propia"], "solo de este proyecto")
+
+    def test_respeta_saltos_de_linea_windows(self):
+        with open(os.path.join(self.proy, *RUTA_TEXTOS.split("/")), "w", encoding="utf-8", newline="") as f:
+            f.write(TEXTOS_PROYECTO.replace("\n", "\r\n"))
+        act.sincronizar(self.repo, self.proy)
+        with open(os.path.join(self.proy, *RUTA_TEXTOS.split("/")), "rb") as f:
+            datos = f.read()
+        self.assertNotIn(b"\n", datos.replace(b"\r\n", b""))
+        self.assertIn("nueva2", self.claves()["es"])
+
+    def test_simulacion_anuncia_lo_mismo_y_no_escribe(self):
+        antes = arbol(self.proy)
+        sim = act.sincronizar(self.repo, self.proy, simular=True)
+        self.assertEqual(arbol(self.proy), antes)
+        real = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(sim["fusionados"], real["fusionados"])
+        self.assertIn("nueva1", act.informe(sim, True))
+
+    def test_avisa_si_cambian_los_marcadores_de_formato(self):
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO.replace('"uno mío %s"', '"uno mío %d %d"'))
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(res["fusionados"]["formato"], ["a"])
+        self.assertIn("a", act.informe(res, False).split("marcadores")[-1])
+
+    def test_avisa_si_las_funciones_del_resto_del_archivo_son_distintas(self):
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO + "\n\ndef extra():\n    return 1\n")
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertTrue(res["fusionados"]["resto_distinto"])
+
+    def test_archivo_que_ya_trae_todas_las_claves_no_se_reescribe(self):
+        propio = TEXTOS_ARNES.replace("uno %s", "uno mío %s")
+        escribir(self.proy, RUTA_TEXTOS, propio)
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(res["fusionados"], {})
+        self.assertIn(RUTA_TEXTOS, res["a_mano"])
+        self.assertEqual(leer(self.proy, RUTA_TEXTOS), propio)
+        self.assertIsNone(res["bloqueo"])
+
+    def test_no_fusionable_bloquea_sin_escribir_nada_y_dice_que_claves_faltan(self):
+        roto = TEXTOS_PROYECTO.replace('"propia": "solo de este proyecto",', '"propia": "solo de este proyecto"')  # sin coma final: no se puede añadir detrás
+        escribir(self.proy, RUTA_TEXTOS, roto)
+        antes = arbol(self.proy)
+        for simular in (True, False):
+            res = act.sincronizar(self.repo, self.proy, simular=simular)
+            self.assertEqual(res["bloqueo"]["faltan"], ["nueva1", "nueva2"])
+            self.assertEqual(res["nuevos"], [])
+            self.assertEqual(arbol(self.proy), antes, "el proyecto queda exactamente como estaba")
+            texto = act.informe(res, simular)
+            self.assertIn("nueva1, nueva2", texto)
+            self.assertIn("NO se aplicó nada", texto)
+
+    def test_archivo_que_no_compila_bloquea(self):
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO + "\nesto no es python (\n")
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertIsNotNone(res["bloqueo"])
+        self.assertIn("nueva1", res["bloqueo"]["faltan"])
+        self.assertNotIn("nueva1", leer(self.proy, RUTA_TEXTOS))
+
+    def test_forzar_es_la_salida_y_deja_copia(self):
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO + "\nesto no es python (\n")
+        res = act.sincronizar(self.repo, self.proy, forzar=[RUTA_TEXTOS])
+        self.assertIsNone(res["bloqueo"])
+        self.assertEqual(leer(self.proy, RUTA_TEXTOS), TEXTOS_ARNES)
+        self.assertIn("esto no es python", leer(self.proy, res["copia"].replace("\\", "/") + "/" + RUTA_TEXTOS))
+
+    def test_main_devuelve_1_si_hay_bloqueo(self):
+        escribir(self.proy, RUTA_TEXTOS, TEXTOS_PROYECTO + "\nesto no es python (\n")
+        with contextlib.redirect_stdout(io.StringIO()) as salida:
+            codigo = act.main([self.proy, "--simular"], repo=self.repo)
+        self.assertEqual(codigo, 1)
+        self.assertIn("nueva1", salida.getvalue())
+
+    def test_otro_codigo_a_mano_se_avisa_aparte(self):
+        self.poner_repo({".brain/guardianes/cierre.py": "# cierre v2\n", "tests/test_x.py": "# t2\n"}, "2.0.0")
+        escribir(self.proy, ".brain/guardianes/cierre.py", "# cierre mío\n")
+        escribir(self.proy, "tests/test_x.py", "# t mío\n")
+        res = act.sincronizar(self.repo, self.proy)
+        self.assertEqual(sorted(res["codigo_a_mano"]), [".brain/guardianes/cierre.py", "tests/test_x.py"])
+        self.assertIn("cierre.py", act.informe(res, False))
+
+    def test_con_el_arnes_real_el_textos_de_un_proyecto_viejo_queda_completo(self):
+        """Contra el `textos.py` de verdad: a un proyecto con solo claves propias se le añaden todas las del arnés y las propias siguen."""
+        real = act._normalizar(act.leer_bytes(os.path.join(RAIZ, *RUTA_TEXTOS.split("/"))), RUTA_TEXTOS)
+        viejo = TEXTOS_PROYECTO.encode("utf-8")
+        fus = act.fusionar_textos(real, viejo)
+        ns = {}
+        exec(compile(fus["datos"].decode("utf-8"), "t", "exec"), ns)
+        for idioma in ("es", "en"):
+            self.assertIn("propia", ns["TEXTOS"][idioma])
+            self.assertTrue(set(act._leer_textos(real.decode("utf-8"))[1][idioma][0]) <= set(ns["TEXTOS"][idioma]))
