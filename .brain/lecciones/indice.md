@@ -10,7 +10,7 @@
 | [arnes-instalar-y-actualizar](arnes-instalar-y-actualizar.md) | 6 |
 | [arnes-pagina-publica](arnes-pagina-publica.md) | 7 |
 | [arnes-pruebas-y-manifiesto](arnes-pruebas-y-manifiesto.md) | 11 |
-| [arnes-skills-y-archivos-nuevos](arnes-skills-y-archivos-nuevos.md) | 7 |
+| [arnes-skills-y-archivos-nuevos](arnes-skills-y-archivos-nuevos.md) | 9 |
 | [arnes-skills](arnes-skills.md) | 1 |
 | [arnes-traspaso-y-arranque](arnes-traspaso-y-arranque.md) | 8 |
 | [arnes-web-local](arnes-web-local.md) | 7 |

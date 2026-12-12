@@ -42,7 +42,7 @@ TOPE_TEXTO_ESTADO = 20_000
 CARPETAS = {"pendientes": ".brain/pendientes.md", "registro": ".brain/decisions.log", "decisiones": ".brain/decisions",
             "lecciones": ".brain/lecciones", "specs": ".brain/specs", "biblioteca": ".brain/biblioteca",
             "respuestas": ".brain/respuestas"}
-MEDIR = {"skills": "--skills", "fabrica": "--fabrica", "ritual": "--ritual"}  # lista cerrada: nada del usuario llega al comando
+MEDIR = {"skills": "--skills", "ritual": "--ritual"}  # lista cerrada: nada del usuario llega al comando
 HOSTS = ("127.0.0.1", "localhost")
 TOPE_CUERPO = 4096         # una petición POST más grande se rechaza
 TOPE_SUBIDA = 17 * 1024 * 1024  # spec 101, fase 4: solo el administrador del servidor, para subir archivos de su PC a la copia de paso
@@ -498,7 +498,7 @@ async function hijosDe(c){const l=await (await api('/api/lista?c='+c+'&t=1'+qp()
   if(x.g){let k=gr[x.g];if(!k){k=gr[x.g]=[];out.push(carp(x.g.replace(/\\//g,' / '),async()=>k))}k.push(f)}else out.push(f)});return out}
 function arbol(cont){cont.appendChild(nodo(T.web_inicio,'inicio',inicio));
  ['decisiones','lecciones','specs','biblioteca','respuestas'].forEach(c=>cont.appendChild(carp(T['web_c_'+c],()=>hijosDe(c))));
- if(modo==='cerebro')cont.appendChild(carp(T.web_medir,async()=>['skills','fabrica','ritual'].map(n=>nodo(T['web_medir_'+n],'medir-'+n,()=>medir(n)))))}
+ if(modo==='cerebro')cont.appendChild(carp(T.web_medir,async()=>['skills','ritual'].map(n=>nodo(T['web_medir_'+n],'medir-'+n,()=>medir(n)))))}
 function buscador(cont){const f=document.createElement('input');f.type='search';f.placeholder=T.web_buscar;f.onkeydown=e=>{if(e.key==='Enter')buscar(f.value)};cont.appendChild(f)}
 let P='';
 const qp=()=>P?'&p='+encodeURIComponent(P):'';

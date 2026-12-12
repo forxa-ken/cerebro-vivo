@@ -5,3 +5,4 @@
 
 | Ficha | Decisión | Área | Estado |
 | :--- | :--- | :--- | :--- |
+| [D-001](D-001-retirar-la-fabrica.md) | Retirar la fábrica y dejar los revisores sueltos (spec 108) | Arnés | Vigente |

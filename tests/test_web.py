@@ -126,7 +126,7 @@ class TestWeb(unittest.TestCase):
     def test_medir_solo_acepta_la_lista_cerrada(self):
         self.assertEqual(self.pedir("/api/medir?q=skills%20--proyecto%20x")[0], 404)
         self.assertEqual(self.pedir("/api/medir?q=%3B%20rm%20-rf")[0], 404)
-        self.assertEqual(sorted(web.MEDIR), ["fabrica", "ritual", "skills"])
+        self.assertEqual(sorted(web.MEDIR), ["ritual", "skills"])
 
     def _proyecto_registrado(self, con_brain=True):
         """Un proyecto ajeno, registrado en la lista de la web, con su propia memoria."""

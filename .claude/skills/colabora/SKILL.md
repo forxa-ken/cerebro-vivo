@@ -14,7 +14,7 @@ Activa, desactiva o muestra el ajuste `modo_colaborativo` de `.brain/guardianes/
    - Con `si`: crea `.brain/colaboracion.md` desde la plantilla `biblioteca/IAS_COLABORATIVAS.md` si no existe y añade **una sola línea** que remite a él en los índices que existan (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), salvo los de `indices_ajenos` (esos no se tocan: se avisa).
    - Con `no`: quita esas líneas. `colaboracion.md` se conserva.
 4. Con `si`, ayudar a Darwin a **adaptar la matriz de papeles** de `.brain/colaboracion.md` (qué IA hace qué y qué archivos son suyos), preguntando lo que no sepas; no inventar papeles.
-5. No abre ningún chat nuevo (a diferencia de `/fabrica`, no hay directora).
+5. No abre ningún chat nuevo.
 
 ## Error que evita (caso real)
 - Dos IA en el mismo proyecto sin papeles escritos: una editaba lo de la otra y las reglas se repetían, a veces distintas, en tres índices.

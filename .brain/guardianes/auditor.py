@@ -85,7 +85,7 @@ def sensible(archivos, cfg):
 
 
 def quien_audita(cfg, modo, archivos=None, con_interno=False):
-    """Lista de ejecutores para un modo: 'general', 'cierre' (rutinario) o 'spec' (cierre de spec de la fábrica).
+    """Lista de ejecutores para un modo: 'general', 'cierre' (rutinario) o 'spec' (cierre de una spec).
     Por defecto (1.60.7) audita solo el externo (Codex) en los tres modos; el interno es opcional: entra con
     `auditor_interno: siempre` o `con_interno` (solo esta vez). Si el externo no corre en ese modo (`no`, o
     `general-y-spec` en un cierre rutinario), el interno audita siempre para no dejar el trabajo sin auditor.

@@ -14,7 +14,7 @@ Turns on, turns off or shows the `modo_colaborativo` setting in `.brain/guardian
    - With `si`: it creates `.brain/colaboracion.md` from the template `biblioteca/IAS_COLABORATIVAS.md` if it does not exist and adds **a single line** pointing to it in the indexes that exist (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), except those in `indices_ajenos` (those are not touched: a warning is shown).
    - With `no`: it removes those lines. `colaboracion.md` is kept.
 4. With `si`, help Darwin **adapt the role matrix** in `.brain/colaboracion.md` (which AI does what and which files are its own), asking what you do not know; do not invent roles.
-5. It opens no new chat (unlike `/fabrica`, there is no director).
+5. It opens no new chat.
 
 ## Mistake it prevents (real case)
 - Two AIs in the same project without written roles: one edited the other's files and the rules were repeated, sometimes differently, in three indexes.

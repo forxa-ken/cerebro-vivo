@@ -75,37 +75,6 @@ class TestLongitud(unittest.TestCase):
         self.assertIn("Nunca digas que la app lo rechaza", texto)
         self.assertTrue(lg.ajustes({})["auto"])
 
-    def test_modo_fabrica_el_chat_nuevo_es_la_directora(self):
-        for idioma, marca in (("es", "claude-sonnet-5-5"), ("en", "claude-sonnet-5-5")):
-            con, _ = lg.evaluar(250000, "c", {}, dict(A, auto=True), {"modo_fabrica": True, "idioma": idioma})
-            self.assertIn(marca, con)
-            self.assertIn("directora-N", con)
-            self.assertIn("directora_n.txt", con)
-            sin, _ = lg.evaluar(250000, "c", {}, dict(A, auto=True), {"idioma": idioma})
-            self.assertNotIn("claude-sonnet-5-5", sin)
-        manual, _ = lg.evaluar(250000, "c", {}, dict(A, auto=False), {"modo_fabrica": True})
-        self.assertNotIn("claude-sonnet-5-5", manual)
-
-    def test_modo_automatico_nunca_espera_una_tarjeta(self):
-        for idioma in ("es", "en"):
-            cfg = {"modo_fabrica": True, "fabrica_automatica": True, "idioma": idioma}
-            con, _ = lg.evaluar(250000, "c", {}, dict(A, auto=True), cfg)
-            self.assertIn("traspaso.md", con)
-            self.assertIn("create_scheduled_task", con)
-            self.assertIn("claude-sonnet-5-5", con)
-            self.assertIn("set_session_title", con)
-            solo, _ = lg.evaluar(250000, "c", {}, dict(A, auto=True), {"modo_fabrica": True, "idioma": idioma})
-            self.assertNotIn("SIGUE en este chat", solo)
-            self.assertNotIn("KEEP GOING in this chat", solo)
-
-    def test_automatico_repite_el_aviso_cada_20000(self):
-        self.assertEqual(lg.ajustes({"longitud_repetir_tokens": 100000})["repetir"], 100000)
-        self.assertEqual(lg.ajustes({"longitud_repetir_tokens": 100000, "modo_fabrica": True})["repetir"], 100000)
-        a = lg.ajustes({"longitud_repetir_tokens": 100000, "modo_fabrica": True, "fabrica_automatica": True})
-        self.assertEqual(a["repetir"], 20000)
-        self.assertEqual(lg.tramo(226000, a), 2)
-        self.assertEqual(lg.tramo(245000, a), 3)
-
     def test_spec025_apagado_solo_avisa(self):
         texto, _ = lg.evaluar(250000, "c", {}, dict(A, auto=False))
         self.assertNotIn("start_session", texto)

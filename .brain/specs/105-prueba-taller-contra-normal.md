@@ -1,6 +1,6 @@
 # Spec 105: Prueba comparativa Modo taller contra modo Normal (punto 62)
 
-- **Estado:** aprobada (plan acordado con Darwin el 2026-12-02; falta su visto bueno final a los detalles de la sección 4)
+- **Estado:** descartada el 2026-12-12 (la fábrica se retira del arnés: spec 108, ficha D-001). Antes: aprobada (plan acordado con Darwin el 2026-12-02).
 - **Fecha:** 2026-12-02
 
 ## 1. Objetivo

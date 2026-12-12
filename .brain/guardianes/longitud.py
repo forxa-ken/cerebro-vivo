@@ -28,9 +28,6 @@ def cargar_config():
         return json.load(f)
 
 
-REPETIR_FABRICA_AUTO = 20000
-
-
 def guardar_config(cfg):
     ruta = os.path.join(AQUI, "guardianes.json")
     temporal = ruta + ".tmp"
@@ -41,9 +38,6 @@ def guardar_config(cfg):
 
 def ajustes(cfg):
     repetir = int(cfg.get("longitud_repetir_tokens", 100000))
-    if cfg.get("modo_fabrica") and cfg.get("fabrica_automatica"):
-        # Automático: si el chat nuevo no llega a abrirse, el aviso firme (con el plan B) vuelve cada 20.000 tokens, no cada 100.000
-        repetir = min(repetir, REPETIR_FABRICA_AUTO)
     return {"activo": bool(cfg.get("longitud_activa", True)),
             "auto": bool(cfg.get("chat_nuevo_auto", True)),
             "aviso": int(cfg.get("longitud_aviso_tokens", 200000)),
@@ -75,12 +69,6 @@ def tramo(contexto, a):
 def texto_aviso(contexto, lengua=None, auto=True):
     clave = "longitud_aviso" if auto else "longitud_aviso_manual"
     texto = t(lengua, clave, round(contexto / 1000), t(lengua, "longitud_frase"))
-    if auto and isinstance(lengua, dict) and lengua.get("modo_fabrica"):
-        # En modo fábrica el chat nuevo ES la directora: Sonnet, esfuerzo medio, «directora #N» (caso real: empresa-virtual-sim #4 y #5 salieron con otro modelo y otro nombre)
-        texto += " " + t(lengua, "longitud_aviso_fabrica")
-        if lengua.get("fabrica_automatica"):
-            # Automático: Darwin puede no estar; abrir el chat nunca puede dejar la línea parada esperando un clic
-            texto += " " + t(lengua, "longitud_aviso_fabrica_auto")
     return texto
 
 

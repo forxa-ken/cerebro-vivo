@@ -24,8 +24,6 @@ INCLUIR = [
     ".brain/biblioteca/CARTA_META_ARNES.md", ".brain/biblioteca/CEREBRO_VIVO.md", ".brain/biblioteca/CEREBRO_VIVO.en.md",
     ".brain/biblioteca/PLANTILLA_NOTA_CHAT.md", ".brain/biblioteca/PLANTILLA_TRASPASO.md",
     ".brain/biblioteca/PLANTILLA_NOTA_CHAT.en.md", ".brain/biblioteca/PLANTILLA_TRASPASO.en.md",
-    ".brain/biblioteca/PLANTILLAS_FABRICA.md", ".brain/biblioteca/PLANTILLAS_FABRICA.en.md",
-    ".brain/biblioteca/CARTA_EJECUTORA.md", ".brain/biblioteca/CARTA_EJECUTORA.en.md",
     ".brain/biblioteca/IAS_COLABORATIVAS.md", ".brain/biblioteca/IAS_COLABORATIVAS.en.md",
     ".brain/biblioteca/PLANTILLA_PORTAR.md", ".brain/biblioteca/PLANTILLA_PORTAR.en.md", ".brain/biblioteca/PLANTILLA_HALLAZGOS.md", ".brain/biblioteca/PLANTILLA_HALLAZGOS.en.md", ".brain/biblioteca/PLANTILLA_INFORME_REVISION.md", ".brain/biblioteca/PLANTILLA_INFORME_REVISION.en.md", ".brain/biblioteca/PLANTILLA_DIAPOSITIVAS.md", ".brain/biblioteca/PLANTILLA_DIAPOSITIVAS.en.md",
     ".brain/biblioteca/kit-arranque/", ".brain/biblioteca/kit-traduccion/",
@@ -39,7 +37,7 @@ EXCLUIR = ["*/__pycache__/*", "*.pyc", ".brain/biblioteca/kit-arranque/preferenc
            "tests/test_desplegar_servidor.py", "tests/test_borrar_todo.py"]  # las pruebas del propio repo del arnés no se reparten (estas dos prueban archivos de la raíz del repo, que no llegan)
 PRUEBAS = ["tests.test_arranque", "tests.test_cerebro_indices", "tests.test_kit_arranque", "tests.test_kit_traduccion",
            "tests.test_longitud", "tests.test_guardar_traspaso", "tests.test_librerias", "tests.test_secretos", "tests.test_poda",
-           "tests.test_pruebas", "tests.test_experiencia", "tests.test_instalar_gui", "tests.test_analisis", "tests.test_medir", "tests.test_modo_ligero", "tests.test_textos", "tests.test_lecciones", "tests.test_hitos", "tests.test_ediciones_en", "tests.test_eventos_chat", "tests.test_fabrica", "tests.test_auditor", "tests.test_web", "tests.test_web_proyectos", "tests.test_web_servidor","tests.test_github_login", "tests.test_clonar_repos", "tests.test_borrar_clones", "tests.test_descubrir"]
+           "tests.test_pruebas", "tests.test_experiencia", "tests.test_instalar_gui", "tests.test_analisis", "tests.test_medir", "tests.test_modo_ligero", "tests.test_textos", "tests.test_lecciones", "tests.test_hitos", "tests.test_ediciones_en", "tests.test_eventos_chat", "tests.test_auditor", "tests.test_web", "tests.test_web_proyectos", "tests.test_web_servidor","tests.test_github_login", "tests.test_clonar_repos", "tests.test_borrar_clones", "tests.test_descubrir"]
 # Retirado o renombrado antes de que el manifiesto llevara la lista (sacado del historial de Git).
 RETIRADOS_HISTORICOS = [".brain/guardianes/modo_auto.py", ".brain/guardianes/uso_tokens.py", ".claude/skills/cambio-de-ia/SKILL.md",
                         ".claude/skills/traspaso-entre-chats/SKILL.md", "tests/test_cambio_de_ia.py", "tests/test_modo_auto.py",

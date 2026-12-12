@@ -227,57 +227,6 @@ class TestRitual(unittest.TestCase):
         medir.imprimir_ritual({c: 0.0 for c in medir.CATEGORIAS}, {}, 0, 0)
 
 
-class TestMedirFabrica(unittest.TestCase):
-    def test_gasto_codex_por_carpeta(self):
-        d = tempfile.mkdtemp()
-
-        def sesion(nombre, cwd, origen, total, cache):
-            ls = [{"type": "session_meta", "payload": {"cwd": cwd, "thread_source": origen}},
-                  {"type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"total_tokens": 1, "cached_input_tokens": 0}}}},
-                  {"type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"total_tokens": total, "cached_input_tokens": cache}}}}]
-            with open(os.path.join(d, nombre), "w", encoding="utf-8") as f:
-                f.write("\n".join(json.dumps(x) for x in ls))
-        base = os.path.join(d, "Proy")
-        sesion("rollout-a.jsonl", base + "-encargo-001", "user", 1000, 600)
-        sesion("rollout-b.jsonl", base + "-encargo-001", "user", 500, 100)
-        sesion("rollout-c.jsonl", base + "-encargo-002", "guardian_review", 9999, 0)  # revisión interna: no cuenta
-        sesion("rollout-d.jsonl", os.path.join(d, "Otro"), "user", 7777, 0)  # otro proyecto: no cuenta
-        por = medir.fabrica_de_proyecto(base, d)
-        self.assertEqual(por, {base + "-encargo-001": [2, 800]})
-        self.assertEqual(medir.fabrica_de_proyecto(os.path.join(d, "Nada"), d), {})
-
-    def test_gasto_de_la_directora(self):
-        d = tempfile.mkdtemp()
-
-        def chat(nombre, primer_mensaje, nuevos, salida):
-            ls = [{"type": "user", "timestamp": "2026-11-11T10:00:00Z", "message": {"content": primer_mensaje}},
-                  {"type": "assistant", "message": {"id": "m1", "usage": {"input_tokens": nuevos, "output_tokens": salida,
-                                                                        "cache_read_input_tokens": 99999}}}]
-            with open(os.path.join(d, nombre), "w", encoding="utf-8") as f:
-                f.write(chr(10).join(json.dumps(x) for x in ls))
-        chat("a.jsonl", "eres la directora de fábrica: leer el traspaso", 1000, 500)
-        chat("b.jsonl", "arregla el guardián de textos", 7000, 7000)  # chat normal: no cuenta
-        chat("c.jsonl", "Background (from the session that started this one): Proyecto X, fábrica en automático. " + "relleno " * 10 + "Eres la directora: no programas", 200, 100)  # la palabra sale más allá del título corto
-        cs = medir.directora_de_proyecto("X", d)
-        self.assertEqual(len(cs), 2)
-        self.assertEqual(sorted(c["nuevos"] + c["salida"] for c in cs), [300, 1500])  # la caché no cuenta
-        self.assertEqual(medir.directora_de_proyecto("X", os.path.join(d, "nada")), [])
-
-    def test_gasto_de_la_directora_entre_dos_instantes(self):
-        """Spec 091: solo cuentan los mensajes dentro de la ventana; la caché no cuenta."""
-        d = tempfile.mkdtemp()
-        ls = [{"type": "user", "timestamp": "2026-11-18T10:00:00Z", "message": {"content": "eres la directora de fábrica"}}]
-        for i, hora in enumerate(("10:01:00", "10:10:00", "10:30:00")):
-            ls.append({"type": "assistant", "timestamp": "2026-11-18T%sZ" % hora, "message": {"id": "m%d" % i, "usage": {
-                "input_tokens": 100, "output_tokens": 50, "cache_read_input_tokens": 99999}}})
-        with open(os.path.join(d, "a.jsonl"), "w", encoding="utf-8") as f:
-            f.write(chr(10).join(json.dumps(x) for x in ls))
-        desde = medir._epoch("2026-11-18T10:05:00Z")
-        hasta = medir._epoch("2026-11-18T10:20:00Z")
-        self.assertEqual(medir.gasto_directora_entre("X", desde, hasta, d), (150, 1))
-        self.assertEqual(medir.gasto_directora_entre("X", desde, hasta, os.path.join(d, "nada")), (0, 0))
-
-
 class TestPorTarea(unittest.TestCase):
     """Spec 038 (1B): tokens por tarea terminada (cierres escritos por la IA en el chat)."""
 
