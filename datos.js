@@ -262,7 +262,7 @@ window.DATOS = {
     "e": "Avisa",
     "k": "auto",
     "ek": "warn",
-    "d": "Es lo primero que corre al abrir un chat (aviso SessionStart). Lee el estado real —pendientes, commits sin subir, cambios sin commitear, última línea del registro— y lo imprime, para que la IA no dependa de acordarse. Además lanza la poda, avisa de archivos gordos, secretos, librerías, memoria desactualizada y versión nueva del arnés, y muestra el traspaso del chat anterior, que después archiva. Recuerda entre chats los interruptores que estén encendidos: modo fábrica, modo colaborativo y un auditor externo con ajuste no habitual. Si hay proyectos hermanos, dice «N commits de X sin portar». Si todo está en orden, imprime una sola línea. Desde la 1.66 copia la constitución en el contexto de la IA (no en tu pantalla) para que no dependa de abrirla, y cada mensaje lleva un recordatorio de la regla del idioma."
+    "d": "Es lo primero que corre al abrir un chat (aviso SessionStart). Lee el estado real —pendientes, commits sin subir, cambios sin commitear, última línea del registro— y lo imprime, para que la IA no dependa de acordarse. Además lanza la poda, avisa de archivos gordos, secretos, librerías, memoria desactualizada y versión nueva del arnés, y muestra el traspaso del chat anterior, que después archiva. Recuerda entre chats los interruptores que estén encendidos: modo colaborativo y un auditor externo con ajuste no habitual. Si hay proyectos hermanos, dice «N commits de X sin portar». Si todo está en orden, imprime una sola línea. Desde la 1.66 copia la constitución en el contexto de la IA (no en tu pantalla) para que no dependa de abrirla, y cada mensaje lleva un recordatorio de la regla del idioma."
    },
    {
     "n": "Notas abiertas",
@@ -412,17 +412,7 @@ window.DATOS = {
     "e": "Solo lee",
     "k": "mano",
     "ek": "ok",
-    "d": "Solo lectura. Lee los registros de Claude Code y, por chat, saca coste ponderado, tokens nuevos, salida, arranque, mensajes tuyos y correcciones, y los tokens por tarea terminada. --comparar enfrenta dos proyectos, --desglose ID da el coste mensaje a mensaje, --ritual separa cuánto del coste es ritual del arnés y cuánto es trabajo (y mide la prueba de retomar). Con --fabrica suma el gasto de la directora (sus chats, sin caché) y el de las sesiones de Codex por encargo de la fábrica; no cuenta los subagentes de Claude, que no tienen registro propio. Con --skills mide qué skills se usan, en uno o en varios proyectos (--todos, --proyectos), y cuenta también las veces que se leyó su SKILL.md directamente."
-   },
-   {
-    "n": "Fábrica de IA",
-    "f": "fabrica.py",
-    "w": "Sella la spec y la carta, comprueba el alcance de cada encargo, vigila el gasto y recuerda el modo fábrica.",
-    "c": "A mano (lo lanza la directora)",
-    "e": "Avisa",
-    "k": "mano",
-    "ek": "warn",
-    "d": "Sin IA, solo comprobaciones. Lo usa la directora entre un paso y otro; no es un hook ni vigila en vivo. Congela la spec aprobada y sella la carta, saca una foto de la carpeta de trabajo antes de que trabaje la ejecutora, comprueba que el encargo tiene su requisito y que solo se tocaron los archivos permitidos, anota el gasto de cada papel y lo compara con los topes de la carta. Con «fabrica.py modo si|no|estado» (o /fabrica) enciende el modo fábrica, que se recuerda entre chats. Si algo incumple, sale con error para parar y avisarte."
+    "d": "Solo lectura. Lee los registros de Claude Code y, por chat, saca coste ponderado, tokens nuevos, salida, arranque, mensajes tuyos y correcciones, y los tokens por tarea terminada. --comparar enfrenta dos proyectos, --desglose ID da el coste mensaje a mensaje, --ritual separa cuánto del coste es ritual del arnés y cuánto es trabajo (y mide la prueba de retomar). Con --skills mide qué skills se usan, en uno o en varios proyectos (--todos, --proyectos), y cuenta también las veces que se leyó su SKILL.md directamente."
    },
    {
     "n": "Auditor",
@@ -649,12 +639,9 @@ window.DATOS = {
     ]
    ],
    [
-    "La fábrica de IA",
+    "Revisar entregas",
     [
-     "directora-de-fabrica",
      "revisor-independiente",
-     "fabrica",
-     "revisor-de-spec",
      "prueba-de-uso-real",
      "revisor-de-consumo"
     ]
@@ -715,10 +702,6 @@ window.DATOS = {
     "Camino de un encargo: con spec o rápido."
    ],
    [
-    "Carta",
-    "Reglas del juego de una misión de la fábrica, firmadas por Darwin: qué se puede tocar, qué está prohibido y cuánto se puede gastar."
-   ],
-   [
     "CI/CD",
     "Automatización que lanza pruebas y despliegues en cada subida. Aún no la tenemos."
    ],
@@ -735,24 +718,12 @@ window.DATOS = {
     "Ficha corta que guarda qué se decidió y por qué."
    ],
    [
-    "Directora",
-    "Diseño: agente principal de un proyecto (Opus) que convierte tu objetivo en una spec y reparte encargos. No programa."
-   ],
-   [
-    "Ejecutora",
-    "IA que hace un encargo pequeño dentro de los archivos permitidos (Claude, Codex o Gemini)."
-   ],
-   [
     "Encargo",
-    "Tarea pequeña de la fábrica: requisito que cumple, archivos permitidos y prueba que la da por buena."
+    "Lo que pides a la IA en un chat: una tarea con su criterio de «hecho»."
    ],
    [
     "Fallos plantados",
     "Prueba del auditor: se esconden fallos conocidos en un código de juguete y se cuenta cuántos encuentra cada auditor."
-   ],
-   [
-    "Fábrica de IA",
-    "Diseño (spec 035), ya construido (1.31 a 1.44): trabajar con varias IA con papeles distintos, límites vigilados por programas y tres puertas de aprobación tuyas. Se enciende con /fabrica si."
    ],
    [
     "Git",
@@ -1097,53 +1068,18 @@ window.DATOS = {
     "d": "Separa el coste en trabajo, memoria, chat nuevo, avisos del guardián y mantenimiento del arnés."
    },
    {
-    "c": "Fábrica de IA",
-    "t": "Dirigir una fábrica de IA",
-    "w": "En el chat",
-    "x": "/directora-de-fabrica",
-    "d": "La IA actúa de directora: escribe la spec y los encargos y te pide el visto bueno en cada puerta. Otras IA ejecutan."
-   },
-   {
-    "c": "Fábrica de IA",
+    "c": "Auditar",
     "t": "Revisar un trabajo con ojos nuevos",
     "w": "En un chat aparte",
     "x": "/revisor-independiente",
-    "d": "Otra IA, que no hizo el trabajo, lo revisa contra el encargo. Nadie aprueba su propio trabajo."
+    "d": "Otra IA, que no hizo el trabajo, lo revisa contra lo pedido (la spec). Nadie aprueba su propio trabajo."
    },
    {
-    "c": "Fábrica de IA",
-    "t": "Comprobar el gasto y los topes de la fábrica",
-    "w": "En la terminal, en el proyecto",
-    "x": "python .brain/guardianes/fabrica.py topes --encargo N",
-    "d": "Compara el gasto anotado con los topes de la carta. Sale con error si alguno se pasa."
-   },
-   {
-    "c": "Fábrica de IA",
-    "t": "Medir el gasto de Codex por encargo",
-    "w": "En la terminal",
-    "x": "python .brain/guardianes/medir.py --fabrica --proyecto RUTA",
-    "d": "Suma los tokens gastados por cada sesión de Codex, agrupados por carpeta de encargo. Solo lee."
-   },
-   {
-    "c": "Fábrica de IA",
-    "t": "Encender el modo fábrica",
-    "w": "En el chat",
-    "x": "/fabrica si",
-    "d": "La IA pasa a ser directora: no programa, escribe la spec y reparte encargos. Abre sola un chat nuevo con Opus en esfuerzo medio. Se recuerda entre chats."
-   },
-   {
-    "c": "Fábrica de IA",
-    "t": "Apagar el modo fábrica / ver cómo está",
-    "w": "En el chat",
-    "x": "/fabrica no",
-    "d": "Vuelve al modo normal. Con /fabrica estado solo te dice cómo está."
-   },
-   {
-    "c": "Fábrica de IA",
+    "c": "Auditar",
     "t": "Revisar el consumo de un módulo",
     "w": "En el chat",
     "x": "/revisor-de-consumo",
-    "d": "Un subagente de solo lectura busca gasto de CPU, memoria, disco o red de más al terminar un módulo de la fábrica."
+    "d": "Un subagente de solo lectura busca gasto de CPU, memoria, disco o red de más en el código entregado."
    },
    {
     "c": "Varias IA",
@@ -1500,7 +1436,7 @@ window.DATOS = {
     "e": "Warns",
     "k": "auto",
     "ek": "warn",
-    "d": "It is the first thing that runs when a chat opens (SessionStart hook). It reads the real state —pending items, unpushed commits, uncommitted changes, last log line— and prints it, so the AI does not depend on remembering. It also runs the pruning, warns about big files, secrets, libraries, outdated memory and a new harness version, and shows the previous chat's handover, which it then archives. It reminds you, across chats, of any switch that is on: factory mode, collaborative mode and an external auditor with a non-default setting. If there are sibling projects, it says \"N commits from X not ported\". If everything is fine it prints a single line. Since 1.66 it copies the constitution into the AI's context (not onto your screen) so it does not depend on opening it, and every message carries a reminder of the language rule."
+    "d": "It is the first thing that runs when a chat opens (SessionStart hook). It reads the real state —pending items, unpushed commits, uncommitted changes, last log line— and prints it, so the AI does not depend on remembering. It also runs the pruning, warns about big files, secrets, libraries, outdated memory and a new harness version, and shows the previous chat's handover, which it then archives. It reminds you, across chats, of any switch that is on: collaborative mode and an external auditor with a non-default setting. If there are sibling projects, it says \"N commits from X not ported\". If everything is fine it prints a single line. Since 1.66 it copies the constitution into the AI's context (not onto your screen) so it does not depend on opening it, and every message carries a reminder of the language rule."
    },
    {
     "n": "Open notes",
@@ -1650,17 +1586,7 @@ window.DATOS = {
     "e": "Read only",
     "k": "mano",
     "ek": "ok",
-    "d": "Read-only. It reads the Claude Code logs and, per chat, gives weighted cost, new tokens, output, startup, your messages and corrections, and tokens per finished task. --comparar compares two projects, --desglose ID gives the cost message by message, --ritual separates how much of the cost is harness ritual and how much is work (and measures the resume test). With --fabrica it adds up the director's spending (her chats, without cache) and that of the Codex sessions per factory assignment; it does not count Claude subagents, which have no log of their own. With --skills it measures which skills are used, in one or in several projects (--todos, --proyectos), and also counts the times their SKILL.md was read directly."
-   },
-   {
-    "n": "AI factory",
-    "f": "fabrica.py",
-    "w": "Seals the spec and charter, checks each assignment's scope, watches spending and remembers factory mode.",
-    "c": "By hand (the director runs it)",
-    "e": "Warns",
-    "k": "mano",
-    "ek": "warn",
-    "d": "No AI, only checks. The director uses it between steps; it is not a hook and does not watch live. It freezes the approved spec and seals the charter, takes a snapshot of the working folder before the executor works, checks that the assignment has its requirement and that only allowed files were touched, records each role's spending and compares it with the charter's caps. With \"fabrica.py modo si|no|estado\" (or /fabrica) it turns factory mode on, which is remembered across chats. If something is breached, it exits with an error to stop and warn you."
+    "d": "Read-only. It reads the Claude Code logs and, per chat, gives weighted cost, new tokens, output, startup, your messages and corrections, and tokens per finished task. --comparar compares two projects, --desglose ID gives the cost message by message, --ritual separates how much of the cost is harness ritual and how much is work (and measures the resume test). With --skills it measures which skills are used, in one or in several projects (--todos, --proyectos), and also counts the times their SKILL.md was read directly."
    },
    {
     "n": "Auditor",
@@ -1887,12 +1813,9 @@ window.DATOS = {
     ]
    ],
    [
-    "The AI factory",
+    "Reviewing deliveries",
     [
-     "directora-de-fabrica",
      "revisor-independiente",
-     "fabrica",
-     "revisor-de-spec",
      "prueba-de-uso-real",
      "revisor-de-consumo"
     ]
@@ -1917,10 +1840,6 @@ window.DATOS = {
   ],
   "GL": [
    [
-    "AI factory",
-    "Design (spec 035), now built (1.31 to 1.44): working with several AIs with different roles, limits watched by programs and three approval gates of yours. Turned on with /fabrica si."
-   ],
-   [
     "Aprobador",
     "A separate agent that reads a spec and answers APPROVED or REJECTED under a fixed rule; in the VMware experiment it stood in for Darwin."
    ],
@@ -1930,7 +1849,7 @@ window.DATOS = {
    ],
    [
     "Assignment",
-    "Small factory task: the requirement it meets, allowed files and the test that accepts it."
+    "What you ask the AI in a chat: a task with its 'done' criterion."
    ],
    [
     "Auditor",
@@ -1939,10 +1858,6 @@ window.DATOS = {
    [
     "Block",
     "To stop an action, such as a commit with a key. Stronger than warning."
-   ],
-   [
-    "Charter",
-    "The rules of the game for a factory mission, signed by Darwin: what can be touched, what is forbidden and how much can be spent."
    ],
    [
     "Chat note",
@@ -1969,16 +1884,8 @@ window.DATOS = {
     "Short record that keeps what was decided and why."
    ],
    [
-    "Director",
-    "Design: main agent of a project (Opus) that turns your goal into a spec and hands out assignments. Does not code."
-   ],
-   [
     "Entry index",
     "Short file the AI reads first: CLAUDE.md, GEMINI.md or AGENTS.md."
-   ],
-   [
-    "Executor",
-    "An AI that does a small assignment inside the allowed files (Claude, Codex or Gemini)."
    ],
    [
     "Git",
@@ -2335,53 +2242,18 @@ window.DATOS = {
     "d": "Splits the cost into work, memory, new chat, guardian notices and harness maintenance."
    },
    {
-    "c": "AI factory",
-    "t": "Direct an AI factory",
-    "w": "In the chat",
-    "x": "/directora-de-fabrica",
-    "d": "The AI acts as director: writes the spec and the assignments and asks for your approval at each gate. Other AIs execute."
-   },
-   {
-    "c": "AI factory",
+    "c": "Audit",
     "t": "Review work with fresh eyes",
     "w": "In a separate chat",
     "x": "/revisor-independiente",
-    "d": "Another AI, which did not do the work, reviews it against the assignment. Nobody approves their own work."
+    "d": "Another AI, which did not do the work, reviews it against what was asked (the spec). Nobody approves their own work."
    },
    {
-    "c": "AI factory",
-    "t": "Check the factory's spend and limits",
-    "w": "In the terminal, in the project",
-    "x": "python .brain/guardianes/fabrica.py topes --encargo N",
-    "d": "Compares the recorded spend with the charter's limits. Exits with an error if any is exceeded."
-   },
-   {
-    "c": "AI factory",
-    "t": "Measure Codex spend per assignment",
-    "w": "In the terminal",
-    "x": "python .brain/guardianes/medir.py --fabrica --proyecto RUTA",
-    "d": "Adds up the tokens spent by each Codex session, grouped by assignment folder. Read only."
-   },
-   {
-    "c": "AI factory",
-    "t": "Turn factory mode on",
-    "w": "In the chat",
-    "x": "/fabrica si",
-    "d": "The AI becomes the director: it does not code, it writes the spec and hands out assignments. It opens a new chat by itself with Opus at medium effort. Remembered across chats."
-   },
-   {
-    "c": "AI factory",
-    "t": "Turn factory mode off / see its state",
-    "w": "In the chat",
-    "x": "/fabrica no",
-    "d": "Back to normal mode. /fabrica estado only tells you how it is."
-   },
-   {
-    "c": "AI factory",
+    "c": "Audit",
     "t": "Review a module's resource use",
     "w": "In the chat",
     "x": "/revisor-de-consumo",
-    "d": "A read-only subagent looks for extra CPU, memory, disk or network use when a factory module is finished."
+    "d": "A read-only subagent looks for extra CPU, memory, disk or network use in the delivered code."
    },
    {
     "c": "Several AIs",
