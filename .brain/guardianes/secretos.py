@@ -25,6 +25,9 @@ sys.path.insert(0, AQUI)
 from textos import tp  # noqa: E402  (spec 024: mensajes en es/en)
 ESTADO = os.path.join(AQUI, "secretos_estado.json")
 MARCAS_EJEMPLO = ("tu_", "your", "xxxx", "example", "ejemplo", "changeme", "...", "…", "<", "$", "placeholder", "fake", "dummy")
+# Solo para la confianza baja: un valor de prueba inventado («ghu_SECRETO_DE_PRUEBA_123»). En la alta no,
+# porque hay claves reales con «test» dentro (claves de prueba de Stripe, sk_test_…) que siguen dando acceso.
+MARCAS_PRUEBA = ("prueba", "test")
 MAX_BYTES = 1_000_000
 
 
@@ -44,8 +47,10 @@ def _git(raiz, *args, entrada=None):
                           errors="replace", timeout=60, input=entrada).stdout
 
 
-def _es_ejemplo(valor):
+def _es_ejemplo(valor, confianza="alta"):
     v = valor.lower()
+    if confianza == "baja" and any(m in v for m in MARCAS_PRUEBA):
+        return True
     return any(m in v for m in MARCAS_EJEMPLO)
 
 
@@ -68,7 +73,7 @@ def escanear_texto(texto, archivo, a):
             if not m:
                 continue
             valor = m.group(m.lastindex or 0)
-            if _es_ejemplo(valor):
+            if _es_ejemplo(valor, p.get("confianza", "alta")):
                 continue
             hallazgos.append((archivo, n, p["nombre"], p.get("confianza", "alta"), valor[:4]))
     return hallazgos

@@ -79,7 +79,7 @@
   ".brain/guardianes/respuestas.py": "783140f1166155cf2dd43d30bb08e958b35e2e1aa8e734e88b92769b43ec5b4d",
   ".brain/guardianes/revisar_contenido.py": "754f624ff91ba5718b583bfa2264e7a0c8b3dc49e5586fd258a099196df2f806",
   ".brain/guardianes/revisar_indices.py": "184c574a1612cdbf54b1a1bf13d8ac0bb68bc981d22c7508c0eebb5c8199a6c9",
-  ".brain/guardianes/secretos.py": "541489e5da1125eff3226359cf86f9f25e7b5a768dd669f4cc67ff1463674650",
+  ".brain/guardianes/secretos.py": "fc1fde718e35ea542c400285d8bca9b4f0cc52e8ad6134cbff11152fb314fff6",
   ".brain/guardianes/sincronizar.py": "75b71353caff34748c83da85c074a3c6a77ad402548d4a3ab20fdb150543eada",
   ".brain/guardianes/sugeridor.py": "2ea412115c6d49c93de99438085eb6a82a89863f1a4b4e5980666fb0a11b3602",
   ".brain/guardianes/textos.py": "119860f9cb0f607275321b0eb897734b81cc452c21d899267bc4c5d0b42100ee",
@@ -204,7 +204,7 @@
   "tests/test_respuestas.py": "94b8b4d10cb9cd648b218aa8d61140f47af67f41870a593ff4da5d6da1f6467b",
   "tests/test_revisar_contenido.py": "f770e03fa5b2933479db32f5efc5dcdb4ec970f01ef779e9885e768e42527a49",
   "tests/test_revisar_indices.py": "c6f8fac28641edb21eaa1c0d14cc46565d85fe0347d48595b98b3afd5f593a6b",
-  "tests/test_secretos.py": "13b0a6a12a74f53c176c3348352ebae3076fdd3b887f07e684db1dad5df4a3ec",
+  "tests/test_secretos.py": "a975dc88cdfc5bb22c039c52ddedebc168e07c473f0826614f7f1807c8113c39",
   "tests/test_sincronizar.py": "e8b8fc3ed06f37188c5b000008408f55d66226724843dcf080764b551ae27e11",
   "tests/test_soporte_mac.py": "3c56379484b70a7dd2d6604ad9a0238ca2e911459ee5aaa33a43e095a794f0d5",
   "tests/test_sugeridor.py": "a151b9ae237e9466dd85497ecce82dffb1018f19a4f4fa6ce4ec849dbe9a9869",
@@ -276,5 +276,5 @@
   "tests/test_fabrica.py",
   "tests/test_modo_auto.py"
  ],
- "version": "1.105.0"
+ "version": "1.105.1"
 }

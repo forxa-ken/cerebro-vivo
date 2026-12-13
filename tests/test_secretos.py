@@ -55,6 +55,17 @@ class TestPatrones(unittest.TestCase):
         for t in limpios:
             self.assertEqual(hallar(t), [], t[:40])
 
+    def test_valor_de_prueba_inventado_calla_en_baja(self):
+        for valor in ("ghu_SECRETO_DE_" + "PRUEBA_123", "token_de_" + "TEST_inventado_000000"):
+            self.assertEqual(hallar('SECRETO = "%s"\n' % valor), [], valor)
+
+    def test_prueba_o_test_no_tapa_un_formato_real(self):
+        # Una clave de prueba de Stripe sigue dando acceso: la marca «test» no la tapa.
+        hs = hallar("clave = " + "sk_" + "test_" + "q" * 30 + "\n")
+        self.assertTrue(any(h[2] == "clave sk-" and h[3] == "alta" for h in hs))
+        hs = hallar('api_key = "' + "k" * 30 + '"\n')
+        self.assertTrue(hs and hs[0][3] == "baja")
+
     def test_permitido_con_motivo_calla(self):
         a = dict(A, permitidos=[{"archivo": "x.py", "contiene": "gh" + "p_", "motivo": "prueba"}])
         self.assertEqual(secretos.escanear_texto(FALSOS["token de GitHub"], "x.py", a), [])
