@@ -1,6 +1,6 @@
 # Spec 109: los proyectos se construyen por módulos (un solo nivel)
 
-- **Estado:** **aprobada por Darwin el 2026-12-13**; implementada en v1.106.0 (2026-12-14), salvo la skill (R6); sin probar por Darwin.
+- **Estado:** **aprobada por Darwin el 2026-12-13**; implementada en v1.106.0 (2026-12-14); sin probar por Darwin.
 - **Fecha:** 2026-12-13
 - **Origen:** pregunta de Darwin: «quiero enfocar el método para que los proyectos que realice con él se hagan de forma modular». Motivo que dio: aislar los errores en un módulo para que sea más fácil corregirlos. Decidió el 2026-12-13: **módulos completos, sin módulos dentro de módulos**, y **sin subchats ni otra IA por módulo**, para no volver a la fábrica (D-001).
 
@@ -27,7 +27,7 @@ Así:
   - si el proyecto pone en `guardianes.json` la clave `modulos_raiz` (por ejemplo `"src"`), cada subcarpeta de esa raíz tiene que estar en el mapa. Vacía, por defecto, no lo mira;
   - un módulo no puede tener otro módulo dentro: dos filas no pueden tener una carpeta contenida en la de la otra.
 - [x] **R5. Proyectos ya instalados:** `actualizar_arnes.py --migrar-modulos` (con `--simular`), al estilo de `--migrar-objetivo` (spec 008). Añade la regla al final de la constitución del proyecto y crea el `modulos.md` vacío. Solo añade, guarda copia, se puede repetir sin efecto y **se lanza proyecto a proyecto, cuando Darwin lo pida**. No mueve código.
-- [ ] **R6. Textos y documentación:** mensajes nuevos en `textos.py` (es/en); un párrafo en `CEREBRO_VIVO.md` (es/en) y, en la skill `spec-antes-de-programar` (es/en), el paso «di qué módulos toca».
+- [x] **R6. Textos y documentación:** mensajes nuevos en `textos.py` (es/en); un párrafo en `CEREBRO_VIVO.md` (es/en) y, en la skill `spec-antes-de-programar` (es/en), el paso «di qué módulos toca».
 - [x] **R7. Cierre del arnés:** `VERSION` 1.106.0, `CAMBIOS.md`, `python generar_manifiesto.py`, `python -m unittest discover tests` en verde, ficha `D-002` (módulos de un solo nivel, sin trabajo en paralelo, y por qué).
 
 **Ajustes tras la revisión (P-001), ordenados por Darwin el 2026-12-14; mandan sobre R4:**
