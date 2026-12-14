@@ -14,16 +14,21 @@ Descripción concisa del cambio y qué valor aporta.
 - No tocar archivos ni módulos ajenos a este cambio.
 - No refactorizar código preexistente no vinculado directamente.
 
-## 4. Plan de implementación
+## 4. Módulos que toca
+Mapa en `.brain/architecture/modulos.md` (si el proyecto no tiene mapa, borra este apartado).
+- **Módulos que cambian:** …
+- **Módulo nuevo:** ninguno (si lo hay, se apunta en el mapa antes de programar).
+- **¿Cambia la entrada de algún módulo?** no (si sí, di cuál y quién la usa).
+
+## 5. Plan de implementación
 1. Paso 1
 2. Paso 2
-3. Paso 3 (i18n es/en/pt si hay texto nuevo)
+3. Paso 3 (textos en todos los idiomas del proyecto si hay texto nuevo)
 
-## 5. Plan de verificación
-- Tests: `venv\Scripts\python.exe -m unittest discover tests` (todo en verde)
+## 6. Plan de verificación
+- Tests: el comando de pruebas de la constitución (todo en verde)
 - Verificación manual (si hay UI): pasos concretos
 
-## 6. Cierre
+## 7. Cierre
 - [ ] Spec aprobada por Darwin antes de programar
-- [ ] Sincronizado con `venv\Scripts\python.exe scratch\sync_internal.py`
 - [ ] Línea añadida a `.brain/decisions.log`

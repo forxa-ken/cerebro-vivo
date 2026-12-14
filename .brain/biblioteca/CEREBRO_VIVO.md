@@ -65,6 +65,8 @@ Una spec es corta: objetivo, qué entra y qué no, archivos que se tocan, cómo 
 
 **Encargo con autoevaluación (v1.4.1):** en un encargo grande, la spec o el mensaje cierra con criterios de éxito comprobables («1) … 2) … 3) …») y esta orden: *«Antes de entregarme el resultado, revísalo tú contra esos criterios, corrige lo que falle y dime cuáles cumples y cuáles no. Si no puedes comprobar uno, dilo en vez de darlo por bueno.»*
 
+**Por módulos (spec 109):** el proyecto se divide en módulos, uno por cada **funcionalidad** (lo que hace para quien lo usa), no por cada función del código. Cada módulo se usa solo por su entrada y tiene sus pruebas; no hay módulos dentro de módulos. El mapa vive en `.brain/architecture/modulos.md`: la IA propone el reparto, el dueño lo aprueba y la spec dice qué módulos toca. En un proyecto ya empezado no se mueve código: el mapa dibuja lo que hay (una carpeta o varios archivos por módulo) y un módulo se separa solo al tocarlo, con orden del dueño; lo aún no programado se marca «(por crear)». `tests/test_cerebro_modulos.py` comprueba que lo citado existe (la falta de carpeta o de pruebas, o dos módulos con las mismas pruebas, solo avisa) y, si `modulos_raiz` de `guardianes.json` tiene una carpeta, que todas sus subcarpetas están en el mapa (`python .brain/guardianes/modulos.py` lo lista). Que la entrada se respete no lo comprueba nada: lo mira quien revisa. En un proyecto ya instalado: `python .brain/guardianes/actualizar_arnes.py --migrar-modulos --simular` (y sin `--simular`); no mueve código.
+
 ## 5. Ciclo de vida de una tarea (y de un punto de `pendientes.md`)
 
 ```

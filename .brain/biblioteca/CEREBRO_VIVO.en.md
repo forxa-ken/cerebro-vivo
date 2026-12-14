@@ -67,6 +67,8 @@ A spec is short: goal, what is in and what is out, files touched, how it is test
 
 **Errand with self-evaluation (v1.4.1):** in a big errand, the spec or the message ends with verifiable success criteria ("1) … 2) … 3) …") and this order: *"Before handing me the result, review it yourself against those criteria, fix what fails and tell me which ones you meet and which you do not. If you cannot check one, say so instead of calling it good."*
 
+**By modules (spec 109):** the project is split into modules, one per **feature** (what it does for whoever uses it), not per code function. Each module is used only through its entry and has its own tests; there are no modules inside modules. The map lives in `.brain/architecture/modulos.md`: the AI proposes the split, the owner approves it and the spec says which modules it touches. In a project already under way no code is moved: the map draws what there is (a folder or several files per module) and a module is separated only when it is touched, on the owner's order; what is not coded yet is marked "(to be created)". `tests/test_cerebro_modulos.py` checks that what is listed exists (a missing folder or tests, or two modules with the same tests, only warns) and, if `modulos_raiz` in `guardianes.json` names a folder, that all its subfolders are in the map (`python .brain/guardianes/modulos.py` lists it). Nothing checks that the entry is respected: the reviewer does. In an already installed project: `python .brain/guardianes/actualizar_arnes.py --migrar-modulos --simular` (then without `--simular`); it moves no code.
+
 ## 5. Life cycle of a task (and of an item in `pendientes.md`)
 
 ```

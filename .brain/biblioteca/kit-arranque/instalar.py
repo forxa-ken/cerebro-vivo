@@ -25,7 +25,7 @@ PLANTILLAS = os.path.join(AQUI, "plantillas")
 BRAIN_FUENTE = os.path.abspath(os.path.join(AQUI, "..", ".."))
 GUARDIANES_FUENTE = os.path.join(BRAIN_FUENTE, "guardianes")
 RAIZ_FUENTE = os.path.abspath(os.path.join(BRAIN_FUENTE, ".."))
-GUARDIANES = ["textos", "arranque", "guardar_traspaso", "cierre", "cerrar", "poda", "medir", "secretos", "librerias", "pruebas", "longitud", "lecciones", "respuestas", "buscar", "hitos", "sugeridor", "analisis", "base_datos", "indices", "notas_abiertas", "revisar_indices", "revisar_contenido", "archivos_gordos", "eventos_chat", "colabora", "hermanos", "auditor", "diapositivas", "diagramas", "web", "web_proyectos", "web_servidor", "web_descubrir", "descubrir", "descubrir_ia", "descubrir_casa", "github_login", "clonar_repos", "borrar_todo", "sincronizar", "actualizar_arnes"]
+GUARDIANES = ["textos", "arranque", "guardar_traspaso", "cierre", "cerrar", "poda", "medir", "secretos", "librerias", "pruebas", "longitud", "lecciones", "respuestas", "buscar", "hitos", "sugeridor", "analisis", "modulos", "base_datos", "indices", "notas_abiertas", "revisar_indices", "revisar_contenido", "archivos_gordos", "eventos_chat", "colabora", "hermanos", "auditor", "diapositivas", "diagramas", "web", "web_proyectos", "web_servidor", "web_descubrir", "descubrir", "descubrir_ia", "descubrir_casa", "github_login", "clonar_repos", "borrar_todo", "sincronizar", "actualizar_arnes"]
 IAS = {"claude": ("CLAUDE.md", "Claude"), "gemini": ("GEMINI.md", "Antigravity/Gemini"), "codex": ("AGENTS.md", "GPT Codex")}
 NIVELES = ("ligero", "medio", "completo")
 BIBLIOTECA = ["CARTA_META_ARNES.md", "CEREBRO_VIVO.md"]
@@ -358,7 +358,10 @@ def instalar(destino, nombre, dueno, idioma, pruebas, ias, nivel, hoy=None, simu
     if nivel == "ligero":
         return hechos
 
-    poner(".brain/constitution.md", plantilla("constitution.md"))
+    constitucion = plantilla("constitution.md")
+    if nivel == "medio":  # spec 109: sin mapa de módulos en nivel medio, tampoco la regla que lo nombra
+        constitucion = "".join(l for l in constitucion.splitlines(True) if "architecture/modulos.md" not in l)
+    poner(".brain/constitution.md", constitucion)
     poner(".brain/decisions/indice.md", plantilla("decisions_indice.md"))
     poner(".brain/archive/hechos.md", plantilla("hechos.md"))
     poner(".brain/archive/hechos-indice.md", plantilla("hechos_indice.md"))
@@ -369,6 +372,7 @@ def instalar(destino, nombre, dueno, idioma, pruebas, ias, nivel, hoy=None, simu
     if nivel == "medio":
         return hechos
 
+    poner(".brain/architecture/modulos.md", plantilla("modulos.md"))  # spec 109: mapa de módulos
     cfg = configuracion(ias, idioma)
     for g in GUARDIANES:
         texto = fuente(GUARDIANES_FUENTE, g + ".py")
@@ -377,6 +381,7 @@ def instalar(destino, nombre, dueno, idioma, pruebas, ias, nivel, hoy=None, simu
     if os.path.exists(os.path.join(RAIZ_FUENTE, "manifiesto.json")):
         poner(".brain/guardianes/guardianes.local.json", json.dumps({"arnes_repo": RAIZ_FUENTE}, ensure_ascii=False, indent=2) + "\n")
     poner("tests/test_cerebro_indices.py", fuente(RAIZ_FUENTE, "tests", "test_cerebro_indices.py"))
+    poner("tests/test_cerebro_modulos.py", fuente(RAIZ_FUENTE, "tests", "test_cerebro_modulos.py"))
     for b in BIBLIOTECA:
         poner(".brain/biblioteca/" + b, leer(edicion(os.path.join(BRAIN_FUENTE, "biblioteca", b))))
     poner(".brain/biblioteca/README.md", "# Biblioteca\n\nMaterial reutilizable: `CEREBRO_VIVO.md` (el método) y `CARTA_META_ARNES.md` (carta maestra). No se lee al arrancar.\n")

@@ -728,6 +728,7 @@ def localizar_repo(proyecto, indicado):
 
 OBJETIVO = os.path.join(".brain", "architecture", "objetivo.md")
 PLANTILLA_OBJETIVO = os.path.join(".brain", "biblioteca", "kit-arranque", "plantillas", "objetivo.md")
+MAPA_MODULOS = os.path.join(".brain", "architecture", "modulos.md")
 INDICES_ENTRADA = ("CLAUDE.md", "GEMINI.md", "AGENTS.md")
 LINEA_OBJETIVO = "* **Objetivo del proyecto (leer primero):** [`.brain/architecture/objetivo.md`](.brain/architecture/objetivo.md)."
 
@@ -786,8 +787,13 @@ def migrar_objetivo(proyecto, simular=False, ahora=None):
             cambios.append((os.path.join(".brain", "constitution.md"), texto.rstrip("\r\n") + salto + regla + salto))
     else:
         res["avisos"].append(tp("actualizar_arnes_brain_constitution_anadio"))
-    if simular or not cambios:
-        return res
+    if not simular:
+        aplicar_cambios(proyecto, cambios, ahora)
+    return res
+
+
+def aplicar_cambios(proyecto, cambios, ahora=None):
+    """Escribe cada (ruta relativa, texto) de una migración, con copia previa de lo que ya existía."""
     sello = (ahora or datetime.datetime.now()).strftime("%Y%m%d-%H%M%S")
     for rel, texto in cambios:
         destino = os.path.join(proyecto, rel)
@@ -796,14 +802,52 @@ def migrar_objetivo(proyecto, simular=False, ahora=None):
             os.makedirs(os.path.dirname(copia), exist_ok=True)
             shutil.copyfile(destino, copia)
         escribir_atomico(destino, texto.encode("utf-8"))
+
+
+def migrar_modulos(proyecto, simular=False, ahora=None):
+    """Spec 109: en un proyecto ya instalado añade la regla de módulos a la constitución y crea el mapa vacío.
+    La regla sale de la plantilla de constitución del propio proyecto (así va en su idioma). No mueve código.
+    Idempotente; solo añade y guarda copia. Devuelve {'creados', 'modificados', 'avisos'}."""
+    proyecto = os.path.abspath(proyecto)
+    res = {"creados": [], "modificados": [], "avisos": []}
+    dueno = cargar_registro(proyecto).get("dueno") or DUENO_ORIGINAL
+    ruta = os.path.join(proyecto, ".brain", "constitution.md")
+    plantillas = os.path.join(proyecto, os.path.dirname(PLANTILLA_OBJETIVO))
+
+    def plantilla(nombre):
+        try:
+            texto = leer_bytes(os.path.join(plantillas, nombre)).decode("utf-8")
+        except OSError:
+            return ""
+        return texto.replace("{{NOMBRE}}", os.path.basename(proyecto)).replace("{{DUENO}}", dueno)
+
+    regla = next((l for l in plantilla("constitution.md").splitlines() if "architecture/modulos.md" in l), "")
+    mapa = plantilla("modulos.md")
+    if not os.path.isfile(ruta) or not regla or not mapa:  # sin las tres cosas no se deja el proyecto a medias
+        res["avisos"].append(tp("actualizar_arnes_falta_para_modulos"))
+        return res
+    cambios = []
+    if not os.path.exists(os.path.join(proyecto, MAPA_MODULOS)):
+        res["creados"].append(MAPA_MODULOS)
+        cambios.append((MAPA_MODULOS, mapa))
+    texto = leer_bytes(ruta).decode("utf-8")
+    if "architecture/modulos.md" not in texto:
+        salto = "\r\n" if "\r\n" in texto else "\n"
+        numeros = [int(m) for m in re.findall(r"^(\d+)\.", texto, re.M)]
+        regla = re.sub(r"^\d+\.", "%d." % (max(numeros, default=0) + 1), regla)
+        res["modificados"].append(os.path.join(".brain", "constitution.md"))
+        cambios.append((os.path.join(".brain", "constitution.md"), texto.rstrip("\r\n") + salto + regla + salto))
+    if not simular:
+        aplicar_cambios(proyecto, cambios, ahora)
     return res
 
 
-def informe_migracion(res, simular):
-    L = [tp("actualizar_arnes_migracion_objetivo") % (tp("actualizar_arnes_simulacion_escribio_nada") if simular else tp("actualizar_arnes_aplicada"))]
+def informe_migracion(res, simular, titulo="actualizar_arnes_migracion_objetivo"):
+    L = [tp(titulo) % (tp("actualizar_arnes_simulacion_escribio_nada") if simular else tp("actualizar_arnes_aplicada"))]
     L += ["  + creado %s" % r for r in res["creados"]] + ["  ~ modificado %s" % r for r in res["modificados"]]
     if not res["creados"] and not res["modificados"]:
-        L.append(tp("actualizar_arnes_nada_cambiar_proyecto"))
+        modulos = titulo == "actualizar_arnes_migracion_modulos"
+        L.append(tp("actualizar_arnes_nada_cambiar_modulos") if modulos else tp("actualizar_arnes_nada_cambiar_proyecto"))
     L += ["  ⚠ " + a for a in res["avisos"]]
     return "\n".join(L)
 
@@ -881,6 +925,7 @@ def main(argv=None, repo=None):
     ap.add_argument("--forzar-todo", action="store_true", help=tp("ayuda_actualizar_forzar_todo"))
     ap.add_argument("--dueno", help=tp("ayuda_actualizar_dueno"))
     ap.add_argument("--migrar-objetivo", action="store_true", help=tp("ayuda_actualizar_migrar_objetivo"))
+    ap.add_argument("--migrar-modulos", action="store_true", help=tp("ayuda_actualizar_migrar_modulos"))
     ap.add_argument("--sin-pruebas", action="store_true", help=tp("ayuda_actualizar_sin_pruebas"))
     a = ap.parse_args(argv)
     proyecto = os.path.abspath(a.proyecto if repo else RAIZ_PROPIA)
@@ -890,6 +935,12 @@ def main(argv=None, repo=None):
             print(tp("actualizar_arnes_existe_carpeta_proyecto") % proyecto)
             return 2
         print(informe_migracion(migrar_objetivo(proyecto, simular=a.simular), a.simular))
+        return 0
+    if a.migrar_modulos:
+        if not os.path.isdir(proyecto):
+            print(tp("actualizar_arnes_existe_carpeta_proyecto") % proyecto)
+            return 2
+        print(informe_migracion(migrar_modulos(proyecto, simular=a.simular), a.simular, "actualizar_arnes_migracion_modulos"))
         return 0
     try:
         if not repo:

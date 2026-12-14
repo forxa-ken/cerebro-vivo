@@ -178,6 +178,7 @@
   "pruebas": {
     "carpeta": ".brain/pruebas"
   },
+  "modulos_raiz": "",
   "analisis_activo": false,
   "analisis": {
     "archivos": [

@@ -4,3 +4,4 @@ Solo campañas de pruebas **con hallazgos**; lo probado sin incidencias va a `ar
 
 | ID | Fecha | Área | Quién | Archivo |
 | :--- | :--- | :--- | :--- | :--- |
+| P-001 | 2026-12-14 | Spec 109, módulos | Claude | [P-001](P-001-revision-spec-109.md) |

@@ -6,3 +6,4 @@
 | Ficha | Decisión | Área | Estado |
 | :--- | :--- | :--- | :--- |
 | [D-001](D-001-retirar-la-fabrica.md) | Retirar la fábrica y dejar los revisores sueltos (spec 108) | Arnés | Vigente |
+| [D-002](D-002-modulos-de-un-solo-nivel.md) | Proyectos por módulos de un solo nivel, sin trabajo en paralelo (spec 109) | Arnés | Vigente |
