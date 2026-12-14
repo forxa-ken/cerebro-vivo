@@ -178,3 +178,4 @@
 2026-12-14 | otro | Claude (cerebro-vivo #81) | commit cac4e93 de la v1.106.0 (sin subir, falta la skill: P-001 hallazgo 4); traspaso al #82 | Cambio pequeño
 2026-12-14 | otro | Claude (cerebro-vivo #82) | intenté la skill spec-antes-de-programar (P-001 hallazgo 4): la app bloquea .claude en este chat aunque ya esté separado; sin cambios, falta que Darwin abra un chat a mano | Cambio pequeño
 2026-12-14 | otro | Claude (cerebro-vivo #83) | P-001 hallazgo 4 cerrado: la skill spec-antes-de-programar (es/en) pide decir que modulos toca; R6 marcado en la spec 109; manifiesto regenerado; 993 pruebas OK (una primera pasada dio 1 error que no se repitio en dos mas) | Cambio pequeño
+2026-12-14 | otro | Claude (cerebro-vivo #83) | subido a GitHub con orden de Darwin: f5ef6ee, 466a6c4 y cac4e93 (v1.106.0); falta revisar la pagina publica (gh-pages) | Cambio pequeño
