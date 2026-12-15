@@ -65,7 +65,7 @@ window.DATOS = {
     "q": "¿Cómo funciona esta parte del proyecto?",
     "r": "Solo la ficha del área que toca",
     "w": "La IA, también con /trocea",
-    "n": "Un archivo por tema, con nombre claro."
+    "n": "Un archivo por tema, con nombre claro. Entre ellos, desde la 1.106.0, modulos.md: el mapa de módulos del proyecto."
    },
    {
     "p": "traspaso.md",
@@ -565,6 +565,16 @@ window.DATOS = {
     "d": "git fetch y git pull --ff-only: solo avanza, nunca mezcla, pisa ni sube. Si la rama se separó o choca con cambios locales, lo dice y no toca nada. Después enseña el resumen de arranque y el traspaso. --simular solo cuenta lo que haría. Desde la 1.101 tiene pareja: /sincronizar up sube lo hecho aquí antes de irte a otro ordenador. Lista los archivos sin commitear y solo los commitea si pasas --mensaje; nunca usa --force y, si GitHub tiene novedades, no sube y manda a bajar primero. /sincronizar sin palabra sigue siendo bajar."
    },
    {
+    "n": "Mapa de módulos",
+    "f": "modulos.py",
+    "w": "Comprueba que lo que dice el mapa de módulos existe de verdad.",
+    "c": "Con las pruebas, o a mano",
+    "e": "Solo lee",
+    "k": "auto",
+    "ek": "warn",
+    "d": "Lee .brain/architecture/modulos.md. Pone la prueba en rojo si falta una carpeta o un archivo citado, si hay un módulo dentro de otro o, con modulos_raiz en guardianes.json, si una subcarpeta no está en el mapa. Solo avisa si un módulo no tiene carpeta o pruebas. Lo marcado «(por crear)» no se le exige. Sin mapa no comprueba nada y no lee el código."
+   },
+   {
     "n": "Textos en dos idiomas",
     "f": "textos.py",
     "w": "Guarda los mensajes de todos los guardianes en español e inglés.",
@@ -752,6 +762,10 @@ window.DATOS = {
    [
     "Modo ligero",
     "Cierre abreviado para tareas pequeñas con pruebas en verde."
+   ],
+   [
+    "Módulo",
+    "Una funcionalidad del programa (cobrar, avisar, guardar) con su entrada y sus pruebas. No hay módulos dentro de módulos."
    ],
    [
     "Nivel",
@@ -998,6 +1012,13 @@ window.DATOS = {
     "d": "Guarda copia en .brain/copias_arnes/ y no pisa lo modificado."
    },
    {
+    "c": "Proyectos",
+    "t": "Pasar un proyecto ya instalado a módulos",
+    "w": "En la terminal",
+    "x": "python .brain/guardianes/actualizar_arnes.py --migrar-modulos --simular",
+    "d": "Añade la regla y crea el mapa vacío; no mueve código. Sin --simular lo hace de verdad."
+   },
+   {
     "c": "Mantenimiento",
     "t": "Revisar los índices de IA",
     "w": "En el chat",
@@ -1239,7 +1260,7 @@ window.DATOS = {
     "q": "How does this part of the project work?",
     "r": "Only the record for the area being touched",
     "w": "The AI, also with /trocea",
-    "n": "One file per topic, with a clear name."
+    "n": "One file per topic, clearly named. Since 1.106.0 they include modulos.md: the project’s module map."
    },
    {
     "p": "traspaso.md",
@@ -1739,6 +1760,16 @@ window.DATOS = {
     "d": "git fetch and git pull --ff-only: it only moves forward, never merges, overwrites or pushes. If the branch diverged or clashes with local changes, it says so and touches nothing. Then it shows the startup summary and the handover. --simular only reports. Since 1.101 it has a counterpart: /sincronizar up pushes what was done here before you move to another computer. It lists the uncommitted files and only commits them if you pass --mensaje; it never uses --force and, if GitHub has news, it does not push and sends you to pull first. /sincronizar with no word is still pull."
    },
    {
+    "n": "Module map",
+    "f": "modulos.py",
+    "w": "Checks that what the module map says really exists.",
+    "c": "With the tests, or by hand",
+    "e": "Read only",
+    "k": "auto",
+    "ek": "warn",
+    "d": "Reads .brain/architecture/modulos.md. The test fails if a listed folder or file is missing, if a module sits inside another or, with modulos_raiz in guardianes.json, if a subfolder is not in the map. A module with no folder or no tests only warns. Nothing is required yet of those marked \"(to be created)\". With no map it checks nothing, and it does not read the code."
+   },
+   {
     "n": "Two-language texts",
     "f": "textos.py",
     "w": "Holds every guardian's messages in Spanish and English.",
@@ -1934,6 +1965,10 @@ window.DATOS = {
    [
     "Meta-harness",
     "A harness that serves many projects, shared from a single source."
+   ],
+   [
+    "Module",
+    "A feature of the program (charging, notifying, saving) with its entry and its tests. No modules inside modules."
    ],
    [
     "ODD",
@@ -2170,6 +2205,13 @@ window.DATOS = {
     "w": "In the terminal, from cerebro-vivo",
     "x": "python actualizar.py RUTA",
     "d": "Keeps a copy in .brain/copias_arnes/ and does not overwrite what was changed."
+   },
+   {
+    "c": "Projects",
+    "t": "Move an installed project to modules",
+    "w": "In the terminal",
+    "x": "python .brain/guardianes/actualizar_arnes.py --migrar-modulos --simular",
+    "d": "Adds the rule and creates the empty map; it moves no code. Without --simular it does it for real."
    },
    {
     "c": "Maintenance",

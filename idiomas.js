@@ -63,7 +63,7 @@ window.KIT_I18N = {
    "c6.h8": "Al cerrar una tarea, la IA añade una línea a <code>decisions.log</code> y, si hubo una decisión importante, escribe su ficha con el porqué.",
    "c7.t1": "CAPÍTULO 7",
    "c7.t2": "Guardianes: scripts que vigilan el método",
-   "c7.t3": "El punto débil del método es depender de que la IA se acuerde. Los guardianes detectan olvidos, y casi todos solo avisan. La tabla muestra cómo está configurado este repositorio. Hay 30 guardianes: 16 automáticos, 12 a mano y 2 apagados aquí. Pulsa un filtro y lee el detalle de cada uno.",
+   "c7.t3": "El punto débil del método es depender de que la IA se acuerde. Los guardianes detectan olvidos, y casi todos solo avisan. La tabla muestra cómo está configurado este repositorio. Hay 33 guardianes: 18 automáticos, 13 a mano y 2 apagados aquí. Pulsa un filtro y lee el detalle de cada uno.",
    "c7.t4": "Guardián",
    "c7.t5": "Qué hace",
    "c7.t6": "Cuándo",
@@ -139,7 +139,7 @@ window.KIT_I18N = {
    "cambios.h3": "Se lee al momento de <a href=\"https://github.com/forxa-ken/cerebro-vivo/blob/main/CAMBIOS.md\">CAMBIOS.md</a> en GitHub, así que siempre está al día con lo subido. La más nueva va primero.",
    "top.h5": "<strong>Fuentes:</strong> Lee, Yoonho et al. <em>Meta-Harness</em>, arXiv:2603.28052 (Stanford, marzo de 2026). Databricks. <em>Omnigent</em> (junio de 2026). Nygard, Michael (2011), Fowler, Microsoft, Red Hat y AWS sobre los registros de decisiones (ADR). GitHub (Microsoft). <em>Spec Kit</em> (<code>github/spec-kit</code>, agosto de 2025) y <em>Spec-Driven Development</em>, origen de la «constitución» (<code>constitution.md</code>); Delimarsky, Den, GitHub Blog (2-9-2025). Cusumano, Michael A., <em>Japan's Software Factories</em> (1991), y Greenfield y Short, <em>Software Factories</em> (2004), sobre la «fábrica de software». Karpathy, Andrej, <em>LLM Wiki</em> (gist, 4-4-2026), sobre una memoria de texto que se mantiene al día, origen de las respuestas guardadas, la revisión de contenido y la búsqueda en la memoria. Gentle-Programming, <em>Gentle Shell</em> y su flujo <em>Organic Driven Development</em> (ODD, <code>gentle-pi</code>, MIT), de donde sale el criterio «spec solo cuando hace falta» y la prueba de retomar (<em>resume test</em>) del cierre de tareas; se comparó con Cerebro Vivo en un experimento propio (noviembre de 2026). Nous Research, <em>Hermes Agent</em> (código abierto, MIT), cuya revisión automática de lo aprendido inspiró el sugeridor de lecciones al cerrar una tarea; aquí, a diferencia de Hermes, nada se guarda sin la aprobación de la persona. La implementación es propia, centrada en el trabajo colaborativo entre agentes de IA y la persistencia del contexto entre chats.",
    "top.h7": "<strong>Pensado para Claude:</strong> el método está diseñado para que Claude sea el asistente del orquestador, que es la persona. Los avisos automáticos, los atajos con barra (<code>/actualizar</code>…) y la apertura del chat nuevo solo funcionan en Claude Code; con otras IAs (Gemini, Codex) el método sirve como memoria y reglas escritas, pero sin esas ayudas automáticas.",
-   "top.h6": "Basado en el repositorio cerebro-vivo, versión <span id=\"footV\">1.105.1</span>, a 13 de diciembre de 2026. Fuentes: MANUAL_DE_USO.md, CEREBRO_VIVO.md, constitution.md, guardianes.json y .claude/settings.json.",
+   "top.h6": "Basado en el repositorio cerebro-vivo, versión <span id=\"footV\">1.106.0</span>, a 14 de diciembre de 2026. Fuentes: MANUAL_DE_USO.md, CEREBRO_VIVO.md, constitution.md, guardianes.json y .claude/settings.json.",
    "top.aria7": "Secciones",
    "comprender.aria4": "Capítulos",
    "c10.aria21": "El repositorio cerebro-vivo envía mejoras al actualizador, que las lleva a cada proyecto",
@@ -195,7 +195,7 @@ window.KIT_I18N = {
    "c14.t109": "Decisiones y planes",
    "c14.t110": "Para no repetir",
    "c14.t111": "Guardianes",
-   "c14.t112": "30 scripts que vigilan",
+   "c14.t112": "33 scripts que vigilan",
    "c14.t113": "Skills",
    "c14.t114": "43 fichas de instrucciones",
    "c14.t115": "Biblioteca y kits",
@@ -552,7 +552,8 @@ window.KIT_I18N = {
    "c21.t36": "Descarga",
    "c21.t37": "Baja el arnés completo y sigue los pasos de abajo.",
    "c21.t38": "Descargar ZIP",
-   "c21.h39": "O mira el código en <a href=\"https://github.com/forxa-ken/cerebro-vivo\">GitHub</a>."
+   "c21.h39": "O mira el código en <a href=\"https://github.com/forxa-ken/cerebro-vivo\">GitHub</a>.",
+   "c6.h9": "<b>Por módulos (desde la 1.106.0).</b> Los proyectos nuevos se reparten en módulos, uno por cada funcionalidad, para que un fallo se quede dentro del suyo. La IA propone el mapa en <code>architecture/modulos.md</code>, tú lo apruebas y cada spec dice qué módulos toca. En un proyecto ya empezado no se mueve código sin tu orden. Construido y con pruebas automáticas; falta probarlo en un proyecto real."
   },
   "en": {
    "top.t1": "Understand",
@@ -608,7 +609,7 @@ window.KIT_I18N = {
    "c6.h8": "When a task is closed, the AI adds a line to <code>decisions.log</code> and, if there was an important decision, writes its record with the reason.",
    "c7.t1": "CHAPTER 7",
    "c7.t2": "Guardians: scripts that watch over the method",
-   "c7.t3": "The weak spot of the method is relying on the AI to remember. Guardians catch what was forgotten, and almost all of them only warn. The table shows how this repository is set up. There are 30 guardians: 16 automatic, 12 by hand and 2 off here. Press a filter and read the detail of each.",
+   "c7.t3": "The weak spot of the method is relying on the AI to remember. Guardians catch what was forgotten, and almost all of them only warn. The table shows how this repository is set up. There are 33 guardians: 18 automatic, 13 by hand and 2 off here. Press a filter and read the detail of each.",
    "c7.t4": "Guardian",
    "c7.t5": "What it does",
    "c7.t6": "When",
@@ -684,7 +685,7 @@ window.KIT_I18N = {
    "cambios.h3": "It is read live from <a href=\"https://github.com/forxa-ken/cerebro-vivo/blob/main/CAMBIOS.md\">CAMBIOS.md</a> on GitHub, so it is always up to date with what has been pushed. The newest comes first.",
    "top.h5": "<strong>Sources:</strong> Lee, Yoonho et al. <em>Meta-Harness</em>, arXiv:2603.28052 (Stanford, March 2026). Databricks. <em>Omnigent</em> (June 2026). Nygard, Michael (2011), Fowler, Microsoft, Red Hat and AWS on architecture decision records (ADR). GitHub (Microsoft). <em>Spec Kit</em> (<code>github/spec-kit</code>, August 2025) and <em>Spec-Driven Development</em>, origin of the \"constitution\" (<code>constitution.md</code>); Delimarsky, Den, GitHub Blog (2 Sep 2025). Cusumano, Michael A., <em>Japan's Software Factories</em> (1991), and Greenfield and Short, <em>Software Factories</em> (2004), on the \"software factory\". Karpathy, Andrej, <em>LLM Wiki</em> (gist, 4 Apr 2026), on a plain-text memory that is kept up to date, origin of the saved answers, the content review and the memory search. Gentle-Programming, <em>Gentle Shell</em> and its <em>Organic Driven Development</em> workflow (ODD, <code>gentle-pi</code>, MIT), the source of the \"spec only when needed\" rule and of the resume test used when closing a task; it was compared with Cerebro Vivo in our own experiment (November 2026). Nous Research, <em>Hermes Agent</em> (open source, MIT), whose automatic review of what was learned inspired the lesson suggester when a task is closed; here, unlike Hermes, nothing is saved without the person's approval. The implementation is our own, focused on collaborative work between AI agents and on keeping context across chats.",
    "top.h7": "<strong>Built for Claude:</strong> the method is designed for Claude to act as the assistant of the orchestrator, who is the human. Automatic warnings, slash shortcuts (<code>/actualizar</code>…) and opening the new chat only work in Claude Code; with other AIs (Gemini, Codex) the method works as written memory and rules, without those automatic aids.",
-   "top.h6": "Based on the cerebro-vivo repository, version <span id=\"footV\">1.105.1</span>, 13 December 2026. Sources: MANUAL_DE_USO.md, CEREBRO_VIVO.md, constitution.md, guardianes.json and .claude/settings.json.",
+   "top.h6": "Based on the cerebro-vivo repository, version <span id=\"footV\">1.106.0</span>, 14 December 2026. Sources: MANUAL_DE_USO.md, CEREBRO_VIVO.md, constitution.md, guardianes.json and .claude/settings.json.",
    "top.aria7": "Sections",
    "c10.aria21": "The cerebro-vivo repository sends improvements to the updater, which takes them to each project",
    "c12.aria14": "5 out of 5",
@@ -741,7 +742,7 @@ window.KIT_I18N = {
    "c14.t109": "Decisions and plans",
    "c14.t110": "So nothing repeats",
    "c14.t111": "Guardians",
-   "c14.t112": "30 scripts that watch",
+   "c14.t112": "33 scripts that watch",
    "c14.t113": "Skills",
    "c14.t114": "43 instruction cards",
    "c14.t115": "Library and kits",
@@ -1098,7 +1099,8 @@ window.KIT_I18N = {
    "c21.t36": "Download",
    "c21.t37": "Get the whole harness and follow the steps below.",
    "c21.t38": "Download ZIP",
-   "c21.h39": "Or browse the code on <a href=\"https://github.com/forxa-ken/cerebro-vivo\">GitHub</a>."
+   "c21.h39": "Or browse the code on <a href=\"https://github.com/forxa-ken/cerebro-vivo\">GitHub</a>.",
+   "c6.h9": "<b>By modules (since 1.106.0).</b> New projects are split into modules, one per feature, so that a fault stays inside its own. The AI proposes the map in <code>architecture/modulos.md</code>, you approve it and each spec says which modules it touches. In a project already under way no code is moved without your order. Built and covered by automated tests; not yet tried on a real project."
   }
  }
 };
