@@ -25,7 +25,7 @@ PLANTILLAS = os.path.join(AQUI, "plantillas")
 BRAIN_FUENTE = os.path.abspath(os.path.join(AQUI, "..", ".."))
 GUARDIANES_FUENTE = os.path.join(BRAIN_FUENTE, "guardianes")
 RAIZ_FUENTE = os.path.abspath(os.path.join(BRAIN_FUENTE, ".."))
-GUARDIANES = ["textos", "arranque", "guardar_traspaso", "cierre", "cerrar", "poda", "medir", "secretos", "librerias", "pruebas", "longitud", "lecciones", "respuestas", "buscar", "hitos", "sugeridor", "analisis", "modulos", "base_datos", "indices", "notas_abiertas", "revisar_indices", "revisar_contenido", "archivos_gordos", "eventos_chat", "colabora", "hermanos", "auditor", "diapositivas", "diagramas", "web", "web_proyectos", "web_servidor", "web_descubrir", "descubrir", "descubrir_ia", "descubrir_casa", "github_login", "clonar_repos", "borrar_todo", "sincronizar", "actualizar_arnes"]
+GUARDIANES = ["textos", "arranque", "guardar_traspaso", "cierre", "cerrar", "poda", "medir", "secretos", "librerias", "pruebas", "longitud", "lecciones", "respuestas", "buscar", "hitos", "sugeridor", "analisis", "modulos", "mapa", "base_datos", "indices", "notas_abiertas", "revisar_indices", "revisar_contenido", "archivos_gordos", "eventos_chat", "colabora", "hermanos", "auditor", "diapositivas", "diagramas", "web", "web_proyectos", "web_servidor", "web_descubrir", "descubrir", "descubrir_ia", "descubrir_casa", "github_login", "clonar_repos", "borrar_todo", "sincronizar", "actualizar_arnes"]
 IAS = {"claude": ("CLAUDE.md", "Claude"), "gemini": ("GEMINI.md", "Antigravity/Gemini"), "codex": ("AGENTS.md", "GPT Codex")}
 NIVELES = ("ligero", "medio", "completo")
 BIBLIOTECA = ["CARTA_META_ARNES.md", "CEREBRO_VIVO.md"]
@@ -411,7 +411,7 @@ def instalar(destino, nombre, dueno, idioma, pruebas, ias, nivel, hoy=None, simu
     ignorar = os.path.join(destino, ".gitignore")
     previo = leer(ignorar) if os.path.exists(ignorar) else ""
     secretos = [a for a in cfg["secretos"]["archivos_secretos"] if a not in previo.splitlines()]
-    nuevas = [l for l in ["__pycache__/", "/.brain/guardianes/librerias_estado.json", "/.brain/guardianes/longitud_estado.json", "/.brain/guardianes/secretos_estado.json", "/.brain/guardianes/eventos_chat_estado.json", "/.brain/guardianes/arranque_estado.json", "/.brain/guardianes/cierre_estado.json", "/.brain/guardianes/chats_cerrados_estado.json","/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/guardianes.local.json", "/.brain/copias_arnes/"] + secretos if l not in previo.splitlines()]
+    nuevas = [l for l in ["__pycache__/", "/.brain/guardianes/librerias_estado.json", "/.brain/guardianes/longitud_estado.json", "/.brain/guardianes/secretos_estado.json", "/.brain/guardianes/eventos_chat_estado.json", "/.brain/guardianes/arranque_estado.json", "/.brain/guardianes/cierre_estado.json", "/.brain/guardianes/chats_cerrados_estado.json","/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/guardianes.local.json", "/.brain/copias_arnes/", "/.brain/mapa/"] + secretos if l not in previo.splitlines()]
     if nuevas:
         with open(ignorar, "a", encoding="utf-8", newline="\n") as f:
             f.write(("" if not previo or previo.endswith("\n") else "\n") + "\n".join(nuevas) + "\n")

@@ -58,7 +58,7 @@ def _rutas(celda):
 
 
 def leer_mapa(raiz):
-    """Lista de {nombre, rutas, pruebas, por_crear} de la primera tabla del mapa; [] si no hay mapa o está vacío."""
+    """Lista de {nombre, rutas, pruebas, por_crear, que_hace, entrada, usa} de la primera tabla del mapa; [] si no hay mapa o está vacío."""
     try:
         with open(os.path.join(raiz, *MAPA.split("/")), encoding="utf-8-sig") as f:
             lineas = f.read().splitlines()
@@ -78,8 +78,21 @@ def leer_mapa(raiz):
         if not celdas[0]:
             continue
         modulos.append({"nombre": celdas[0], "por_crear": bool(POR_CREAR.search(celdas[2])),
-                        "rutas": _rutas(POR_CREAR.sub("", celdas[2])), "pruebas": _rutas(celdas[5])})
+                        "rutas": _rutas(POR_CREAR.sub("", celdas[2])), "pruebas": _rutas(celdas[5]),
+                        # spec 110: lo que dibuja el mapa; no cambia lo anterior
+                        "que_hace": celdas[1], "entrada": celdas[3], "usa": _nombres(celdas[4])})
     return modulos
+
+
+def _nombres(celda):
+    """Los nombres de módulo de una celda «Usa», separados por comas; sin «nada» ni repetidos."""
+    vistos, res = set(), []
+    for p in re.split(r"[,;]|<br\s*/?>", celda):
+        p = p.strip()
+        if p.lower() not in SIN_VALOR and p.lower() not in vistos:
+            vistos.add(p.lower())
+            res.append(p)
+    return res
 
 
 def _dentro(raiz, rel):

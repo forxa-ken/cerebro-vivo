@@ -25,6 +25,7 @@ Lista viva de **lo que falta**. Una línea por punto. **Numeración fija** (los 
 
 ## Esperando tu prueba (Darwin)
 
+- **77:** (spec 110, v1.107.0, 2026-12-15; ficha D-003) Mapa interactivo de módulos programado (`mapa.py`, `/mapa`), 1009 pruebas OK y probado en el navegador de la app (capturas en `archive/evidencia-spec110/`). Falta: tu prueba en un proyecto real con módulos aprobados (`/mapa`); la fase 2 solo tras ella.
 - **76:** (spec 109, v1.106.0, 2026-12-14; ficha D-002) Proyectos por módulos programado, revisado y con pruebas. Falta: tu prueba en un proyecto real (pedir el mapa de lo que hay, aprobarlo y cambiar un módulo).
 - **75:** (spec 108, v1.105.0, 2026-12-12; ficha D-001) Fábrica retirada del arnés; `revisor-independiente`, `prueba-de-uso-real` y `revisor-de-consumo` quedan sueltas. 970 pruebas OK; simulado en `empresa-virtual-sim` (lista los 7 archivos de la fábrica como retirados; no se escribió nada). Falta: actualizar de verdad un proyecto que tenga la fábrica (`empresa-virtual-sim` tiene cambios sin confirmar: primero ordenarlos) y confirmar que arranca y trabaja en modo normal.
 

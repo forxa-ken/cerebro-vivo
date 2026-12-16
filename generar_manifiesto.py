@@ -35,7 +35,7 @@ INCLUIR = [
 EXCLUIR = ["*/__pycache__/*", "*.pyc", ".brain/biblioteca/kit-arranque/preferencias.json",
            "tests/test_arnes_*.py", "tests/test_plugin_*.py",
            "tests/test_desplegar_servidor.py", "tests/test_borrar_todo.py"]  # las pruebas del propio repo del arnés no se reparten (estas dos prueban archivos de la raíz del repo, que no llegan)
-PRUEBAS = ["tests.test_arranque", "tests.test_cerebro_indices", "tests.test_cerebro_modulos", "tests.test_kit_arranque", "tests.test_kit_traduccion",
+PRUEBAS = ["tests.test_arranque", "tests.test_cerebro_indices", "tests.test_cerebro_modulos", "tests.test_cerebro_mapa", "tests.test_kit_arranque", "tests.test_kit_traduccion",
            "tests.test_longitud", "tests.test_guardar_traspaso", "tests.test_librerias", "tests.test_secretos", "tests.test_poda",
            "tests.test_pruebas", "tests.test_experiencia", "tests.test_instalar_gui", "tests.test_analisis", "tests.test_medir", "tests.test_modo_ligero", "tests.test_textos", "tests.test_lecciones", "tests.test_hitos", "tests.test_ediciones_en", "tests.test_eventos_chat", "tests.test_auditor", "tests.test_web", "tests.test_web_proyectos", "tests.test_web_servidor","tests.test_github_login", "tests.test_clonar_repos", "tests.test_borrar_clones", "tests.test_descubrir"]
 # Retirado o renombrado antes de que el manifiesto llevara la lista (sacado del historial de Git).

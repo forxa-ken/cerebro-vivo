@@ -147,7 +147,8 @@ LOCAL_CFG = "guardianes.local.json"
 ESTADO_LOCAL = ["/.brain/guardianes/librerias_estado.json", "/.brain/guardianes/longitud_estado.json",
                 "/.brain/guardianes/secretos_estado.json", "/.brain/guardianes/eventos_chat_estado.json",
                 "/.brain/guardianes/arranque_estado.json", "/.brain/guardianes/cierre_estado.json",
-                "/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/" + LOCAL_CFG]
+                "/.brain/guardianes/auditor_pendiente.json", "/.brain/guardianes/" + LOCAL_CFG,
+                "/.brain/mapa/"]
 
 
 def _ruta_local(proyecto):

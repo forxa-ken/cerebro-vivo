@@ -32,6 +32,7 @@
 | [subir-a-github](../../.claude/skills/subir-a-github/SKILL.md) | Darwin orders to push or upload the project to GitHub, or says "sube" | Método | cerebro-vivo 1.20.0 |
 | [traspaso-in](../../.claude/skills/traspaso-in/SKILL.md) | Darwin types traspaso-in (salgo or entro), a chat gets long, or he asks to open a new chat with the same AI | Método | cerebro-vivo 1.9.0 |
 | [traspaso-out](../../.claude/skills/traspaso-out/SKILL.md) | Darwin types traspaso-out (salgo or entro) or says he is switching AI (Claude, Gemini, Codex) | Método | cerebro-vivo 1.9.0 |
+| [mapa](../../.claude/skills/mapa/SKILL.md) | typing /mapa or asking to see the map of the project | Método | cerebro-vivo 1.107.0 |
 | [version](../../.claude/skills/version/SKILL.md) | Darwin types /version or asks which version of the arnés (Cerebro Vivo) this project has | Método | cerebro-vivo 1.21.0 |
 | [chat-nuevo](../../.claude/skills/chat-nuevo/SKILL.md) | Darwin types /chat-nuevo (si, no or estado) or asks to turn on or off that the AI opens the new chat by itself | Método | cerebro-vivo 1.23.0 |
 | [colabora](../../.claude/skills/colabora/SKILL.md) | Darwin types /colabora (si, no or estado) or asks to turn on or off the collaborative mode of the project (several AIs with different roles) | Método | cerebro-vivo 1.42.0 |
