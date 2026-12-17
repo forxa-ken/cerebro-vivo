@@ -189,3 +189,4 @@
 2026-12-17 | spec | Claude (cerebro-vivo #85) | spec 111 (borrador): mapa de modulos version 2, entrar en cada modulo y ficha mas rica (fase 2 de la 110, tras revisar de nuevo el video); sin programar, espera aprobacion de Darwin | Cambio pequeño
 2026-12-17 | spec | Claude (cerebro-vivo #85) | spec 111 aprobada por Darwin (mapa de modulos v2: entrar en cada modulo, ficha rica, fotos y zonas opcionales); sin programar | Cambio pequeño
 2026-12-17 | otro | Claude (cerebro-vivo #86) | spec 111 programada (v1.108.0): mapa de modulos v2 con interior de cada modulo, resumen al acercarse, specs y avance, zonas y fotos; 1040+ pruebas en verde; visto en el navegador; sin subir | Cambio pequeño
+2026-12-17 | otro | Claude (cerebro-vivo #87) | subida a GitHub de la 1.108.0 (spec 111), commit 91ee2ae | Cambio pequeño
