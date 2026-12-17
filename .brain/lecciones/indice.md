@@ -20,7 +20,7 @@
 | [metodo-heredocs-en-pruebas](metodo-heredocs-en-pruebas.md) | 7 |
 | [metodo-heredocs-rutas-y-comillas](metodo-heredocs-rutas-y-comillas.md) | 4 |
 | [metodo-heredocs-saltos-de-linea](metodo-heredocs-saltos-de-linea.md) | 9 |
-| [metodo-herramientas-de-claude](metodo-herramientas-de-claude.md) | 6 |
+| [metodo-herramientas-de-claude](metodo-herramientas-de-claude.md) | 7 |
 | [metodo-herramientas-y-rutas](metodo-herramientas-y-rutas.md) | 13 |
 | [metodo-investigacion-y-rutas](metodo-investigacion-y-rutas.md) | 9 |
 | [metodo-scripts-que-generan-scripts](metodo-scripts-que-generan-scripts.md) | 1 |

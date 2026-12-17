@@ -1,6 +1,6 @@
 # Spec 110: mapa interactivo de los módulos de cada proyecto
 
-- **Estado:** **implementada (v1.107.0, 2026-12-15)**, aprobada por Darwin el 2026-12-15 con las tres recomendaciones de §7. Falta la prueba de Darwin en un proyecto real.
+- **Estado:** **implementada (v1.107.0, 2026-12-15) y probada por Darwin (2026-12-17)**; aprobada por él el 2026-12-15 con las tres recomendaciones de §7.
 - **Fecha:** 2026-12-15
 - **Origen:** Darwin vio el video «Hice un NIVEL de BACKROOMS» (canal Maximus), donde sale un artefacto de Claude: un «Mapamundi» interactivo con tarjetas, líneas entre ellas, buscador y una ficha lateral. Pidió (2026-12-15): «quiero poder construir mapas como ese de cada proyecto». Decidió (2026-12-15) que el mapa lo dibuje el arnés solo, a partir de los módulos de cada proyecto (spec 109), y no como artefacto pedido a mano proyecto por proyecto.
 
