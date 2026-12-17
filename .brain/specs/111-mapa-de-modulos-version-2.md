@@ -1,6 +1,6 @@
 # Spec 111: mapa de módulos, versión 2 (entrar en cada módulo y ficha más rica)
 
-- **Estado:** **aprobada por Darwin el 2026-12-17**, con las cuatro recomendaciones de §8. Nada programado todavía.
+- **Estado:** **aprobada por Darwin el 2026-12-17**, con las cuatro recomendaciones de §8. **Programada en la v1.108.0 (2026-12-17)**, pendiente de su prueba.
 - **Fecha:** 2026-12-17
 - **Origen:** Darwin probó el mapa de la spec 110 (v1.107.0) y lo dio por bueno, pero dijo que el del video «se ve más espectacular» y que le gustaría «meterse en cada parte». Esta spec es la **fase 2** que la spec 110 dejó anotada (§3), ampliada con lo que se vio al revisar de nuevo el video (minutos 5:00 a 7:12).
 
@@ -17,14 +17,14 @@ Que el mapa de módulos deje de ser solo un dibujo y se pueda **entrar** en cada
 **Regla que se mantiene (spec 109, orden de Darwin):** no hay módulos dentro de módulos. «Entrar» enseña los **archivos** del módulo, no submódulos.
 
 ## 3. En alcance
-- [ ] **R1. Entrar en un módulo.** Con doble clic en la tarjeta, o con el botón «Entrar» de la ficha, la vista pasa al interior de ese módulo: sus archivos agrupados en **código, pruebas y otros**, cada uno con su ruta, tamaño y fecha de modificación. Pulsar un archivo muestra su ficha. Botón «Volver» y ruta de migas (`proyecto › módulo`). Los archivos se leen al generar el mapa, **sin abrir su contenido** (solo nombre, tamaño y fecha). Se ignoran `__pycache__`, `.git`, `node_modules`, entornos virtuales y los archivos que `secretos.py` ya trata como secretos (`.env`, claves). Topes: 200 archivos por módulo y 5000 en total; pasado el tope se cuenta, no se lista, y se avisa.
-- [ ] **R2. Resumen dentro de la tarjeta al acercarse** (el «mini plano» del video): al ampliar, la tarjeta enseña cuántos archivos de código y cuántas pruebas tiene y cuándo se tocó por última vez.
-- [ ] **R3. Ficha más rica.** Además de lo que ya tiene: **specs que lo tocan** (las que lo nombran en su apartado «Módulos que toca») y **puntos de `pendientes.md`** que citan esas specs. Solo coincidencias exactas del nombre del módulo; lo que no coincida no se inventa.
-- [ ] **R4. Insignias de avance** en la tarjeta y en la ficha, sacadas de `pendientes.md`: «Falta programar», «Esperando tu prueba» o «Al día». Si el proyecto no tiene ese formato de pendientes, no se muestra nada.
-- [ ] **R5. Zonas (opcional).** Séptima columna **opcional** «Zona» en `modulos.md` (por ejemplo «Memoria», «Web»). Si existe, las tarjetas se agrupan en recuadros con título; si no existe, el mapa sale como hoy. `leer_mapa` devuelve la clave `zona` (vacía si no hay columna) sin cambiar lo demás, y la prueba de la spec 109 sigue en verde sin tocarse.
-- [ ] **R6. Foto opcional por módulo.** Si existe `.brain/architecture/mapa-imagenes/<nombre-del-módulo>.png|jpg|webp`, se incrusta en la ficha con su pie (nombre y fecha del archivo). Tope: 300 KB por imagen y 3 MB en total (se avisa si se pasa). Solo se aceptan esos tres formatos, comprobados por su cabecera; **SVG no**, porque puede llevar código. La carpeta está fuera de `.brain/mapa/` (que va al `.gitignore`) para que las fotos sí se guarden en Git.
-- [ ] **R7. Pistas y leyenda.** Frase fija en pantalla («arrastra para moverte · rueda para acercarte · pasa el ratón por un módulo para ver sus hilos · doble clic para entrar») y la leyenda con las insignias nuevas.
-- [ ] **R8. Idiomas, seguridad y cierre.** Textos nuevos en `textos.py` (es/en) y paridad en verde; plantilla `modulos.md` y `.en.md` con la columna «Zona» explicada como opcional; párrafo en `CEREBRO_VIVO.md` (es/en); todo lo que se incrusta sigue escapado (nombres de archivo, notas, pies de foto), con la política de contenido sin red y solo `img-src data:`; `VERSION`, `CAMBIOS.md`, `python generar_manifiesto.py`, `python -m unittest discover tests` en verde.
+- [x] **R1. Entrar en un módulo.** Con doble clic en la tarjeta, o con el botón «Entrar» de la ficha, la vista pasa al interior de ese módulo: sus archivos agrupados en **código, pruebas y otros**, cada uno con su ruta, tamaño y fecha de modificación. Pulsar un archivo muestra su ficha. Botón «Volver» y ruta de migas (`proyecto › módulo`). Los archivos se leen al generar el mapa, **sin abrir su contenido** (solo nombre, tamaño y fecha). Se ignoran `__pycache__`, `.git`, `node_modules`, entornos virtuales y los archivos que `secretos.py` ya trata como secretos (`.env`, claves). Topes: 200 archivos por módulo y 5000 en total; pasado el tope se cuenta, no se lista, y se avisa.
+- [x] **R2. Resumen dentro de la tarjeta al acercarse** (el «mini plano» del video): al ampliar, la tarjeta enseña cuántos archivos de código y cuántas pruebas tiene y cuándo se tocó por última vez.
+- [x] **R3. Ficha más rica.** Además de lo que ya tiene: **specs que lo tocan** (las que lo nombran en su apartado «Módulos que toca») y **puntos de `pendientes.md`** que citan esas specs. Solo coincidencias exactas del nombre del módulo; lo que no coincida no se inventa.
+- [x] **R4. Insignias de avance** en la tarjeta y en la ficha, sacadas de `pendientes.md`: «Falta programar», «Esperando tu prueba» o «Al día». Si el proyecto no tiene ese formato de pendientes, no se muestra nada.
+- [x] **R5. Zonas (opcional).** Séptima columna **opcional** «Zona» en `modulos.md` (por ejemplo «Memoria», «Web»). Si existe, las tarjetas se agrupan en recuadros con título; si no existe, el mapa sale como hoy. `leer_mapa` devuelve la clave `zona` (vacía si no hay columna) sin cambiar lo demás, y la prueba de la spec 109 sigue en verde sin tocarse.
+- [x] **R6. Foto opcional por módulo.** Si existe `.brain/architecture/mapa-imagenes/<nombre-del-módulo>.png|jpg|webp`, se incrusta en la ficha con su pie (nombre y fecha del archivo). Tope: 300 KB por imagen y 3 MB en total (se avisa si se pasa). Solo se aceptan esos tres formatos, comprobados por su cabecera; **SVG no**, porque puede llevar código. La carpeta está fuera de `.brain/mapa/` (que va al `.gitignore`) para que las fotos sí se guarden en Git.
+- [x] **R7. Pistas y leyenda.** Frase fija en pantalla («arrastra para moverte · rueda para acercarte · pasa el ratón por un módulo para ver sus hilos · doble clic para entrar») y la leyenda con las insignias nuevas.
+- [x] **R8. Idiomas, seguridad y cierre.** Textos nuevos en `textos.py` (es/en) y paridad en verde; plantilla `modulos.md` y `.en.md` con la columna «Zona» explicada como opcional; párrafo en `CEREBRO_VIVO.md` (es/en); todo lo que se incrusta sigue escapado (nombres de archivo, notas, pies de foto), con la política de contenido sin red y solo `img-src data:`; `VERSION`, `CAMBIOS.md`, `python generar_manifiesto.py`, `python -m unittest discover tests` en verde.
 
 ## 4. Fuera de alcance
 - **Módulos dentro de módulos** y **funciones** en el mapa (spec 109).
@@ -60,4 +60,4 @@ Mapa en `.brain/architecture/modulos.md` (cerebro-vivo ya lo tiene):
 ## 9. Cierre
 - [x] Spec aprobada por Darwin antes de programar (2026-12-17)
 - [ ] Línea en `decisions.log`
-- [ ] Punto en `pendientes.md` («Esperando tu prueba») al quedar implementada
+- [x] Punto en `pendientes.md` («Esperando tu prueba») al quedar implementada (punto 78)

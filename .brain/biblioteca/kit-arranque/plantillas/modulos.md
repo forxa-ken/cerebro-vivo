@@ -17,6 +17,7 @@
 - **Entrada:** lo único que pueden usar los demás módulos. Ejemplo: `enviar_aviso(texto, destino)`.
 - **Usa:** los otros módulos de los que depende, o «nada».
 - **Pruebas:** sus archivos de pruebas, separados por comas. Ejemplo: `tests/test_avisos.py`.
+- **Zona (opcional, séptima columna, spec 111):** para agrupar tarjetas en el mapa dibujado, un título corto como `Memoria` o `Web`. Si la columna no existe o está vacía, el mapa sale sin recuadros. Se añade en la cabecera y en el separador: `| ... | Pruebas | Zona |`.
 - Si se activa `modulos_raiz` en `guardianes.json` (por ejemplo `"app"`), cada subcarpeta de esa raíz tiene que estar en el mapa.
 
 ## En un proyecto ya empezado

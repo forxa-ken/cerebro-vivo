@@ -58,7 +58,7 @@ def _rutas(celda):
 
 
 def leer_mapa(raiz):
-    """Lista de {nombre, rutas, pruebas, por_crear, que_hace, entrada, usa} de la primera tabla del mapa; [] si no hay mapa o está vacío."""
+    """Lista de {nombre, rutas, pruebas, por_crear, que_hace, entrada, usa, zona} de la primera tabla del mapa; [] si no hay mapa o está vacío."""
     try:
         with open(os.path.join(raiz, *MAPA.split("/")), encoding="utf-8-sig") as f:
             lineas = f.read().splitlines()
@@ -74,13 +74,15 @@ def leer_mapa(raiz):
         filas.append(_fila(linea))
     modulos = []
     for celdas in filas[2:]:  # cabecera y separador
-        celdas += [""] * (6 - len(celdas))
+        celdas += [""] * (7 - len(celdas))
         if not celdas[0]:
             continue
         modulos.append({"nombre": celdas[0], "por_crear": bool(POR_CREAR.search(celdas[2])),
                         "rutas": _rutas(POR_CREAR.sub("", celdas[2])), "pruebas": _rutas(celdas[5]),
                         # spec 110: lo que dibuja el mapa; no cambia lo anterior
-                        "que_hace": celdas[1], "entrada": celdas[3], "usa": _nombres(celdas[4])})
+                        "que_hace": celdas[1], "entrada": celdas[3], "usa": _nombres(celdas[4]),
+                        # spec 111: séptima columna opcional «Zona» (vacía si no existe)
+                        "zona": celdas[6]})
     return modulos
 
 

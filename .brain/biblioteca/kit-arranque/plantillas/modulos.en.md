@@ -17,6 +17,7 @@
 - **Entry:** the only thing the other modules may use. Example: `send_notice(text, target)`.
 - **Uses:** the other modules it depends on, or "nothing".
 - **Tests:** its test files, separated by commas. Example: `tests/test_notices.py`.
+- **Zone (optional, seventh column, spec 111):** to group cards in the drawn map, a short title such as `Memory` or `Web`. If the column does not exist or is empty, the map comes out without boxes. Add it in the header and in the separator row: `| ... | Tests | Zone |`.
 - If `modulos_raiz` is set in `guardianes.json` (for example `"app"`), every subfolder of that root must be in the map.
 
 ## In a project already under way

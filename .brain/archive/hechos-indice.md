@@ -65,3 +65,4 @@
 | 69 (spec 101 fase 4) | Carpeta del PC desde la web del servidor: «Clonar y guardar en mi PC…», pestaña «Mi PC» y guardar en el PC un repo que ya está en el servidor (v1.98.0 y v1.98.1): probado por Darwin con Duoplanning | 2026-11-29 | archive/hechos.md |
 | 74 (spec 106) | Cerebro Vivo fijo en la web del servidor: copia de GitHub cada hora, solo lectura (v1.103.0; incluye el arreglo v1.102.1): probado por Darwin | 2026-12-02 | archive/hechos.md |
 | 54, 56, 57, 59, 60, 62 (fábrica) | Pruebas y revisión de la fábrica: **descartados**, la fábrica se retira (spec 108, v1.105.0, D-001) | 2026-12-12 | archive/hechos.md |
+| 77 (spec 110) | Mapa interactivo de los módulos de cada proyecto, `mapa.py` y `/mapa` (v1.107.0, D-003): probado por Darwin con el mapa de cerebro-vivo | 2026-12-17 | archive/hechos.md |
